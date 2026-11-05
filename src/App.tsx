@@ -1,0 +1,842 @@
+import React, { useState } from 'react';
+import { ArrowRight, CheckCircle2, ShieldCheck, Wrench } from 'lucide-react';
+import { motion, useReducedMotion } from 'motion/react';
+import {
+  CERTIFICATION_TRACKS,
+  CertificationTrack,
+  GRADUATE_OUTCOMES,
+  PASS_GUARANTEE_STEPS,
+} from './data/courses';
+import { AnimatedCounter } from './components/AnimatedCounter';
+import { CourseSyllabusModal } from './components/CourseSyllabusModal';
+import { GoogleChatHub } from './components/GoogleChatHub';
+
+type TrackFilter = 'all' | 'asc-ase' | 'hybrid-ev' | 'diesel';
+
+interface EnrollmentSubmission {
+  confirmationCode: string;
+  fullName: string;
+  email: string;
+  phone: string;
+  trackTitle: string;
+  experienceLevel: string;
+}
+
+export function App() {
+  const prefersReducedMotion = useReducedMotion();
+  const [activeFilter, setActiveFilter] = useState<TrackFilter>('all');
+  const [inspectedTrack, setInspectedTrack] =
+    useState<CertificationTrack | null>(null);
+  const [heroImgError, setHeroImgError] = useState<boolean>(false);
+  const [cardImgErrors, setCardImgErrors] = useState<Record<string, boolean>>(
+    {}
+  );
+
+  // Enrollment form state
+  const [selectedTrackId, setSelectedTrackId] = useState<string>(
+    CERTIFICATION_TRACKS[0].id
+  );
+  const [fullName, setFullName] = useState<string>('');
+  const [email, setEmail] = useState<string>('');
+  const [phone, setPhone] = useState<string>('');
+  const [experienceLevel, setExperienceLevel] = useState<string>(
+    '2–5 Years Shop Experience'
+  );
+  const [formError, setFormError] = useState<string | null>(null);
+  const [submission, setSubmission] = useState<EnrollmentSubmission | null>(
+    null
+  );
+
+  const filteredTracks =
+    activeFilter === 'all'
+      ? CERTIFICATION_TRACKS
+      : CERTIFICATION_TRACKS.filter((t) => t.category === activeFilter);
+
+  const selectedTrack =
+    CERTIFICATION_TRACKS.find((t) => t.id === selectedTrackId) ||
+    CERTIFICATION_TRACKS[0];
+
+  const handleSelectTrackForEnrollment = (trackId: string) => {
+    setSelectedTrackId(trackId);
+    setSubmission(null);
+    const el = document.getElementById('enroll');
+    if (el) {
+      el.scrollIntoView({ behavior: 'smooth' });
+    }
+  };
+
+  const handleEnrollmentSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    setFormError(null);
+
+    if (!fullName.trim() || fullName.trim().length < 2) {
+      setFormError('Please enter your full name.');
+      return;
+    }
+    const emailPattern = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+    if (!emailPattern.test(email.trim())) {
+      setFormError('Please enter a valid email address.');
+      return;
+    }
+    const digits = phone.replace(/\D/g, '');
+    if (digits.length < 10) {
+      setFormError('Please enter a valid 10-digit phone number.');
+      return;
+    }
+
+    const code = `MC-${Math.floor(100000 + Math.random() * 900000)}`;
+
+    setSubmission({
+      confirmationCode: code,
+      fullName: fullName.trim(),
+      email: email.trim(),
+      phone: phone.trim(),
+      trackTitle: selectedTrack.title,
+      experienceLevel,
+    });
+  };
+
+  return (
+    <div className="min-h-screen flex flex-col bg-[#F8F9FA] text-slate-900">
+      {/* Top Bar Contract: 3 Zones separated by gap-8 */}
+      <header className="sticky top-0 z-40 bg-[#F8F9FA]/95 backdrop-blur-sm border-b border-slate-200">
+        <div className="max-w-6xl mx-auto px-6 py-4 flex items-center justify-between gap-8">
+          {/* Zone 1: Single text element wordmark */}
+          <a
+            href="#"
+            className="font-display text-2xl font-bold tracking-tight text-slate-900 whitespace-nowrap shrink-0"
+          >
+            Prodigy Pathways
+          </a>
+
+          {/* Zone 2: 4 concise single-line text navigation links */}
+          <nav
+            aria-label="Primary navigation"
+            className="hidden md:flex items-center gap-7 text-sm font-medium text-slate-600"
+          >
+            <a
+              href="#programs"
+              className="hover:text-slate-900 hover:underline underline-offset-4 transition-colors whitespace-nowrap shrink-0"
+            >
+              Programs
+            </a>
+            <a
+              href="#guarantee"
+              className="hover:text-slate-900 hover:underline underline-offset-4 transition-colors whitespace-nowrap shrink-0"
+            >
+              Pass Guarantee
+            </a>
+            <a
+              href="#chat"
+              className="hover:text-slate-900 hover:underline underline-offset-4 transition-colors whitespace-nowrap shrink-0"
+            >
+              Study Chat
+            </a>
+            <a
+              href="#enroll"
+              className="hover:text-slate-900 hover:underline underline-offset-4 transition-colors whitespace-nowrap shrink-0"
+            >
+              Enroll
+            </a>
+          </nav>
+
+          {/* Zone 3: 1 primary action */}
+          <div className="flex items-center shrink-0">
+            <a
+              href="#enroll"
+              className="px-4 py-2 text-xs font-semibold text-white bg-blue-900 rounded-lg hover:bg-blue-800 transition-colors whitespace-nowrap shrink-0"
+            >
+              Start Enrollment
+            </a>
+          </div>
+        </div>
+      </header>
+
+      <main className="flex-1">
+        {/* Section 1: Hero Split + Full-Width 4-Column KPI Strip */}
+        <section className="max-w-6xl mx-auto px-6 pt-10 pb-14">
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-stretch">
+            {/* Left Column: Proposition & Primary CTA */}
+            <div className="lg:col-span-7 flex flex-col justify-center py-2 space-y-6">
+              <p className="text-xs font-mono uppercase tracking-wider text-amber-700 font-semibold">
+                Accredited Trade &amp; Automotive Certification Academy
+              </p>
+
+              <h1
+                className="font-display font-bold tracking-tight text-slate-900 leading-[1.04]"
+                style={{
+                  fontSize: 'clamp(2.5rem, 4.4vw, 4rem)',
+                  textWrap: 'balance',
+                }}
+              >
+                Pass Your ASC &amp; ASE Mechanic Certifications on the First Attempt.
+              </h1>
+
+              <p className="text-base text-slate-600 leading-relaxed max-w-xl">
+                Prodigy Pathways delivers structured 6-week online trade programs for automotive, hybrid/EV, and heavy-diesel technicians—backed by a{' '}
+                <strong className="font-semibold text-slate-900">
+                  96.4% verified first-time pass rate
+                </strong>{' '}
+                and a 100% tuition-back guarantee.
+              </p>
+
+              <div className="flex flex-wrap items-center gap-4 pt-2">
+                <a
+                  href="#programs"
+                  className="inline-flex items-center gap-2 px-6 py-3 text-sm font-semibold text-white bg-blue-900 rounded-lg hover:bg-blue-800 transition-colors whitespace-nowrap shrink-0"
+                >
+                  <span>Explore Certification Tracks</span>
+                  <ArrowRight className="w-4 h-4" />
+                </a>
+                <a
+                  href="#guarantee"
+                  className="px-5 py-3 text-sm font-semibold text-slate-800 bg-white border border-slate-300 rounded-lg hover:bg-slate-50 transition-colors whitespace-nowrap shrink-0"
+                >
+                  Read Pass Guarantee
+                </a>
+              </div>
+            </div>
+
+            {/* Right Column: High-Impact 16:9 / Full-Height Training Bay Visual */}
+            <div className="lg:col-span-5">
+              <div className="relative h-72 sm:h-96 lg:h-full min-h-[320px] w-full rounded-xl overflow-hidden border border-slate-200 bg-slate-900">
+                {!heroImgError ? (
+                  <img
+                    src="/src/assets/images/hero_automotive_bay_1793856288574.jpg"
+                    alt="Prodigy Pathways automotive diagnostic training bay with hydraulic lift and oscilloscope workstation"
+                    referrerPolicy="no-referrer"
+                    onError={() => setHeroImgError(true)}
+                    className="w-full h-full object-cover"
+                  />
+                ) : (
+                  <div className="w-full h-full flex flex-col items-center justify-center p-8 text-center bg-gradient-to-br from-slate-900 to-slate-800 text-white">
+                    <Wrench className="w-10 h-10 text-amber-500 mb-3" />
+                    <p className="font-display text-2xl font-bold">
+                      Prodigy Pathways Diagnostic Bay
+                    </p>
+                    <p className="text-xs text-slate-300 mt-1">
+                      ASC &amp; ASE A1–A8 · L3 Hybrid · T1–T8 Diesel
+                    </p>
+                  </div>
+                )}
+                <div className="
+                  absolute inset-x-0 bottom-0 p-5
+                  bg-gradient-to-t from-slate-950/85 via-slate-950/40 to-transparent
+                  text-white
+                ">
+                  <p className="text-xs font-mono text-amber-300">
+                    2026 COHORT ENROLLMENT OPEN
+                  </p>
+                  <p className="text-sm font-medium mt-0.5">
+                    48+ Virtual Diagnostic Bay Labs &amp; Proctored Exam Sprints
+                  </p>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          {/* Full-Width 3-Column KPI Strip Below Hero Split */}
+          <div className="mt-10 grid grid-cols-1 sm:grid-cols-3 gap-4">
+            {[
+              {
+                target: 96.4,
+                decimals: 1,
+                suffix: '%',
+                useCommas: false,
+                label: 'First-Time Exam Pass Rate',
+                sub: 'Audited across 2025–2026 graduates',
+              },
+              {
+                target: 100,
+                decimals: 0,
+                suffix: '%',
+                useCommas: false,
+                label: 'Tuition-Back Guarantee',
+                sub: 'Plus official exam retake fee covered',
+              },
+              {
+                target: 6,
+                decimals: 0,
+                suffix: ' Weeks',
+                useCommas: false,
+                label: 'Structured Course Format',
+                sub: 'Self-paced video + live instructor chat',
+              },
+            ].map((kpi, idx) => (
+              <motion.div
+                key={kpi.label}
+                initial={
+                  prefersReducedMotion ? false : { opacity: 0, y: 8 }
+                }
+                animate={{ opacity: 1, y: 0 }}
+                transition={{
+                  duration: 0.35,
+                  delay: prefersReducedMotion ? 0 : idx * 0.05,
+                  ease: [0.16, 1, 0.3, 1],
+                }}
+                className="bg-white border border-slate-200 rounded-xl p-5"
+              >
+                <p className="text-3xl font-bold font-mono tabular-nums text-slate-900">
+                  <AnimatedCounter
+                    target={kpi.target}
+                    decimals={kpi.decimals}
+                    suffix={kpi.suffix}
+                    useCommas={kpi.useCommas}
+                  />
+                </p>
+                <p className="text-xs font-semibold text-slate-700 mt-1">
+                  {kpi.label}
+                </p>
+                <p className="text-xs text-slate-500 mt-0.5">{kpi.sub}</p>
+              </motion.div>
+            ))}
+          </div>
+        </section>
+
+        {/* Section 2: Structured Course-Style Certification Programs */}
+        <section
+          id="programs"
+          className="max-w-6xl mx-auto px-6 py-14 border-t border-slate-200"
+        >
+          <div className="flex flex-col md:flex-row md:items-end justify-between gap-6 mb-8">
+            <div className="space-y-2 max-w-2xl">
+              <p className="text-xs font-mono uppercase tracking-wider text-amber-700 font-semibold">
+                Structured Course-Style Curriculum
+              </p>
+              <h2 className="font-display text-3xl sm:text-4xl font-bold text-slate-900">
+                Trade &amp; Mechanic Certification Tracks
+              </h2>
+              <p className="text-sm sm:text-base text-slate-600">
+                Every track follows a 6-week syllabus combining HD diagnostic teardowns, virtual fault-tree labs, and three timed proctored mock exams.
+              </p>
+            </div>
+
+            {/* Interactive Filter Segmented Control */}
+            <div
+              role="group"
+              aria-label="Filter certification tracks"
+              className="inline-flex items-center gap-1 p-1 bg-slate-200/70 rounded-lg self-start md:self-auto"
+            >
+              {(
+                [
+                  { id: 'all', label: 'All Tracks' },
+                  { id: 'asc-ase', label: 'ASC / ASE Core' },
+                  { id: 'hybrid-ev', label: 'Hybrid & EV' },
+                  { id: 'diesel', label: 'Heavy Diesel' },
+                ] as const
+              ).map((tab) => (
+                <button
+                  key={tab.id}
+                  type="button"
+                  onClick={() => setActiveFilter(tab.id)}
+                  className={`px-3 py-1.5 text-xs font-semibold rounded-md transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
+                    activeFilter === tab.id
+                      ? 'bg-white text-slate-900 shadow-sm'
+                      : 'text-slate-600 hover:text-slate-900'
+                  }`}
+                >
+                  {tab.label}
+                </button>
+              ))}
+            </div>
+          </div>
+
+          {/* Asymmetric Bento Grid */}
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
+            {filteredTracks.map((track, idx) => {
+              const isFeatured =
+                activeFilter === 'all' && idx === 0 && track.featured;
+              const colSpanClass = isFeatured
+                ? 'lg:col-span-7'
+                : activeFilter === 'all' && idx === 1
+                ? 'lg:col-span-5'
+                : 'lg:col-span-6';
+
+              return (
+                <article
+                  key={track.id}
+                  className={`${colSpanClass} bg-white border border-slate-200 rounded-xl overflow-hidden flex flex-col justify-between`}
+                >
+                  <div>
+                    {track.imageUrl && (
+                      <div className="aspect-[16/10] w-full bg-slate-900 overflow-hidden border-b border-slate-200">
+                        {!cardImgErrors[track.id] ? (
+                          <img
+                            src={track.imageUrl}
+                            alt={track.imageAlt || track.title}
+                            referrerPolicy="no-referrer"
+                            onError={() =>
+                              setCardImgErrors((prev) => ({
+                                ...prev,
+                                [track.id]: true,
+                              }))
+                            }
+                            className="w-full h-full object-cover"
+                          />
+                        ) : (
+                          <div className="w-full h-full flex flex-col items-center justify-center p-6 text-center bg-slate-900 text-white">
+                            <Wrench className="w-8 h-8 text-amber-500 mb-2" />
+                            <p className="font-display text-xl font-bold">
+                              {track.code}
+                            </p>
+                          </div>
+                        )}
+                      </div>
+                    )}
+
+                    <div className="p-6 space-y-3">
+                      {/* Clean unboxed metadata with typographic separators */}
+                      <div className="flex flex-wrap items-center gap-2 text-xs font-mono text-slate-500 tabular-nums">
+                        <span className="font-semibold text-amber-700">
+                          {track.indexLabel}. {track.code}
+                        </span>
+                        <span aria-hidden="true">·</span>
+                        <span>{track.durationWeeks} Weeks</span>
+                        <span aria-hidden="true">·</span>
+                        <span>{track.labHours} Lab Hours</span>
+                        <span aria-hidden="true">·</span>
+                        <span className="text-slate-900 font-semibold">
+                          {track.passRate} Pass Rate
+                        </span>
+                      </div>
+
+                      <h3 className="font-display text-2xl font-bold text-slate-900">
+                        {track.title}
+                      </h3>
+
+                      <p className="text-sm text-slate-600 leading-relaxed">
+                        {track.summary}
+                      </p>
+
+                      {/* Preview of first 3 syllabus weeks */}
+                      <div className="pt-2 space-y-1.5 border-t border-slate-100">
+                        {track.syllabus.slice(0, 3).map((wk) => (
+                          <div
+                            key={wk.week}
+                            className="text-xs"
+                          >
+                            <span className="text-slate-700 font-medium block truncate">
+                              Week {wk.week}: {wk.title}
+                            </span>
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+                  </div>
+
+                  {/* Card Footer Actions */}
+                  <div className="px-6 py-4 bg-slate-50/70 border-t border-slate-200 flex flex-wrap items-center justify-between gap-4">
+                    <div>
+                      <span className="text-xs font-mono font-semibold text-slate-700">
+                        100% Pass-Rate Guarantee Included
+                      </span>
+                    </div>
+
+                    <div className="flex items-center gap-2.5">
+                      <button
+                        type="button"
+                        onClick={() => setInspectedTrack(track)}
+                        className="px-3.5 py-2 text-xs font-semibold text-slate-800 bg-white border border-slate-300 rounded-lg hover:bg-slate-100 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+                      >
+                        View 6-Week Syllabus
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() =>
+                          handleSelectTrackForEnrollment(track.id)
+                        }
+                        className="px-4 py-2 text-xs font-semibold text-white bg-blue-900 rounded-lg hover:bg-blue-800 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+                      >
+                        Enroll
+                      </button>
+                    </div>
+                  </div>
+                </article>
+              );
+            })}
+          </div>
+        </section>
+
+        {/* Section 3: The 96.4% Pass-Rate Guarantee & Verified Graduate Outcomes */}
+        <section
+          id="guarantee"
+          className="max-w-6xl mx-auto px-6 py-14 border-t border-slate-200"
+        >
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 items-start">
+            {/* Left: Written Pass Guarantee */}
+            <div className="lg:col-span-5 space-y-4">
+              <div className="inline-flex items-center gap-2 text-xs font-mono uppercase tracking-wider text-amber-700 font-semibold">
+                <ShieldCheck className="w-4 h-4" />
+                <span>Written Exam Pass Guarantee</span>
+              </div>
+              <h2 className="font-display text-3xl sm:text-4xl font-bold text-slate-900">
+                Pass Your Official ASC/ASE Test — Or We Refund 100% of Tuition.
+              </h2>
+              <p className="text-sm sm:text-base text-slate-600 leading-relaxed">
+                We don’t sell passive video libraries. Our 6-week course structure is engineered around official ASE and ASC task lists. Complete the coursework and hit our mock-exam benchmark, and your pass is contractually backed.
+              </p>
+              <div className="pt-2">
+                <a
+                  href="#enroll"
+                  className="inline-flex items-center gap-2 px-5 py-2.5 text-xs font-semibold text-white bg-slate-900 rounded-lg hover:bg-slate-800 transition-colors"
+                >
+                  <span>Lock In Your Guarantee</span>
+                  <ArrowRight className="w-3.5 h-3.5" />
+                </a>
+              </div>
+            </div>
+
+            {/* Right: 3-Step Guarantee Mechanism */}
+            <div className="lg:col-span-7 bg-white border border-slate-200 rounded-xl divide-y divide-slate-200">
+              {PASS_GUARANTEE_STEPS.map((item) => (
+                <div key={item.step} className="p-6 flex items-start gap-5">
+                  <span className="font-display text-3xl font-bold text-amber-600 tabular-nums leading-none shrink-0">
+                    {item.step}
+                  </span>
+                  <div className="space-y-1">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <h3 className="text-lg font-bold text-slate-900">
+                        {item.title}
+                      </h3>
+                      <span className="text-xs font-mono text-slate-500">
+                        · {item.requirement}
+                      </span>
+                    </div>
+                    <p className="text-sm text-slate-600 leading-relaxed">
+                      {item.detail}
+                    </p>
+                  </div>
+                </div>
+              ))}
+            </div>
+          </div>
+
+          {/* Adjacent Proof: Attributable Graduate Outcomes */}
+          <div className="mt-12 pt-10 border-t border-slate-200">
+            <h3 className="font-display text-2xl font-bold text-slate-900 mb-6">
+              Verified Graduate Outcomes
+            </h3>
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+              {GRADUATE_OUTCOMES.map((grad) => (
+                <div
+                  key={grad.name}
+                  className="bg-white border border-slate-200 rounded-xl p-6 flex flex-col justify-between space-y-4"
+                >
+                  <div className="space-y-3">
+                    <p className="text-xs font-mono text-amber-700 font-semibold">
+                      {grad.track}
+                    </p>
+                    <p className="text-xs text-slate-500">
+                      <strong className="text-slate-700">Before:</strong>{' '}
+                      {grad.before}
+                    </p>
+                    <p className="text-sm text-slate-800 leading-relaxed">
+                      <strong className="text-slate-900">Outcome:</strong>{' '}
+                      {grad.outcome}
+                    </p>
+                  </div>
+                  <div className="pt-4 border-t border-slate-100">
+                    <p className="text-sm font-bold text-slate-900">
+                      {grad.name}
+                    </p>
+                    <p className="text-xs text-slate-600">{grad.role}</p>
+                    <p className="text-xs text-slate-500">{grad.organization}</p>
+                  </div>
+                </div>
+              ))}
+            </div>
+          </div>
+        </section>
+
+        {/* Section 4: Google Chat Study & Admissions Hub */}
+        <section
+          id="chat"
+          className="max-w-6xl mx-auto px-6 py-14 border-t border-slate-200"
+        >
+          <div className="mb-8 space-y-2 max-w-2xl">
+            <p className="text-xs font-mono uppercase tracking-wider text-amber-700 font-semibold">
+              Google Workspace Integration
+            </p>
+            <h2 className="font-display text-3xl sm:text-4xl font-bold text-slate-900">
+              Live Instructor &amp; Cohort Google Chat
+            </h2>
+            <p className="text-sm sm:text-base text-slate-600">
+              Sign in with your Google Workspace account to join active ASC/ASE study rooms, review diagnostic threads, and message our certified instructors.
+            </p>
+          </div>
+
+          <GoogleChatHub />
+        </section>
+
+        {/* Section 5: Interactive Enrollment & Tuition Registration */}
+        <section
+          id="enroll"
+          className="max-w-6xl mx-auto px-6 py-14 border-t border-slate-200"
+        >
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 items-start">
+            {/* Left: Enrollment Summary */}
+            <div className="lg:col-span-5 space-y-5">
+              <p className="text-xs font-mono uppercase tracking-wider text-amber-700 font-semibold">
+                Cohort Registration
+              </p>
+              <h2 className="font-display text-3xl sm:text-4xl font-bold text-slate-900">
+                Reserve Your Seat in the Next 6-Week Cohort
+              </h2>
+              <p className="text-sm sm:text-base text-slate-600 leading-relaxed">
+                Immediate access to all 6 weekly video modules, virtual diagnostic bay labs, and proctored ASC/ASE exam simulators upon registration.
+              </p>
+
+              <div className="bg-white border border-slate-200 rounded-xl p-5 space-y-3">
+                <p className="text-xs font-mono uppercase text-slate-500">
+                  Selected Track Summary
+                </p>
+                <p className="font-display text-xl font-bold text-slate-900">
+                  {selectedTrack.title}
+                </p>
+                <div className="text-xs font-mono text-slate-600 flex flex-wrap gap-2 tabular-nums">
+                  <span>{selectedTrack.code}</span>
+                  <span>·</span>
+                  <span>{selectedTrack.durationWeeks} Weeks</span>
+                  <span>·</span>
+                  <span>{selectedTrack.passRate} Pass Rate</span>
+                </div>
+                <div className="pt-3 border-t border-slate-100 flex items-baseline justify-between">
+                  <span className="text-xs text-slate-500">
+                    Guarantee Coverage
+                  </span>
+                  <span className="text-xs font-semibold font-mono text-slate-900">
+                    100% Tuition-Back &amp; Retake Paid
+                  </span>
+                </div>
+              </div>
+            </div>
+
+            {/* Right: Validated Enrollment Form */}
+            <div className="lg:col-span-7 bg-white border border-slate-200 rounded-xl p-6 sm:p-8">
+              {submission ? (
+                <div className="space-y-5 py-4">
+                  <div className="flex items-center gap-3 text-emerald-700">
+                    <CheckCircle2 className="w-7 h-7 shrink-0" />
+                    <div>
+                      <p className="text-xs font-mono uppercase tracking-wider">
+                        Registration Confirmed · {submission.confirmationCode}
+                      </p>
+                      <h3 className="font-display text-2xl font-bold text-slate-900">
+                        Welcome to Prodigy Pathways, {submission.fullName}
+                      </h3>
+                    </div>
+                  </div>
+                  <p className="text-sm text-slate-600">
+                    Your seat and 100% Pass-Rate Guarantee agreement have been reserved. An onboarding packet and portal login link have been prepared for{' '}
+                    <span className="font-semibold text-slate-900">
+                      {submission.email}
+                    </span>
+                    .
+                  </p>
+                  <div className="bg-slate-50 border border-slate-200 rounded-lg p-4 grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
+                    <div>
+                      <span className="text-slate-500 block">
+                        Certification Track
+                      </span>
+                      <span className="font-semibold text-slate-900">
+                        {submission.trackTitle}
+                      </span>
+                    </div>
+                    <div>
+                      <span className="text-slate-500 block">
+                        Pass Guarantee
+                      </span>
+                      <span className="font-semibold font-mono text-slate-900">
+                        100% Tuition-Back Included
+                      </span>
+                    </div>
+                    <div>
+                      <span className="text-slate-500 block">
+                        Experience Level
+                      </span>
+                      <span className="font-semibold text-slate-900">
+                        {submission.experienceLevel}
+                      </span>
+                    </div>
+                    <div>
+                      <span className="text-slate-500 block">
+                        Contact Phone
+                      </span>
+                      <span className="font-semibold font-mono text-slate-900">
+                        {submission.phone}
+                      </span>
+                    </div>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => setSubmission(null)}
+                    className="px-4 py-2 text-xs font-semibold text-slate-700 bg-white border border-slate-300 rounded-lg hover:bg-slate-50 transition-colors cursor-pointer"
+                  >
+                    Register Another Technician
+                  </button>
+                </div>
+              ) : (
+                <form onSubmit={handleEnrollmentSubmit} className="space-y-5">
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <div>
+                      <label
+                        htmlFor="enroll-name"
+                        className="block text-xs font-semibold text-slate-700 mb-1.5"
+                      >
+                        Full Name
+                      </label>
+                      <input
+                        id="enroll-name"
+                        type="text"
+                        required
+                        value={fullName}
+                        onChange={(e) => setFullName(e.target.value)}
+                        placeholder="Jordan Alvarez"
+                        className="w-full px-3.5 py-2.5 text-sm bg-white border border-slate-300 rounded-lg text-slate-900 focus:outline-none focus:border-blue-900"
+                      />
+                    </div>
+                    <div>
+                      <label
+                        htmlFor="enroll-email"
+                        className="block text-xs font-semibold text-slate-700 mb-1.5"
+                      >
+                        Email Address
+                      </label>
+                      <input
+                        id="enroll-email"
+                        type="email"
+                        required
+                        value={email}
+                        onChange={(e) => setEmail(e.target.value)}
+                        placeholder="jordan@shoptech.com"
+                        className="w-full px-3.5 py-2.5 text-sm bg-white border border-slate-300 rounded-lg text-slate-900 focus:outline-none focus:border-blue-900"
+                      />
+                    </div>
+                  </div>
+
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <div>
+                      <label
+                        htmlFor="enroll-phone"
+                        className="block text-xs font-semibold text-slate-700 mb-1.5"
+                      >
+                        Phone Number
+                      </label>
+                      <input
+                        id="enroll-phone"
+                        type="tel"
+                        required
+                        value={phone}
+                        onChange={(e) => setPhone(e.target.value)}
+                        placeholder="(555) 234-5678"
+                        className="w-full px-3.5 py-2.5 text-sm bg-white border border-slate-300 rounded-lg text-slate-900 focus:outline-none focus:border-blue-900"
+                      />
+                    </div>
+                    <div>
+                      <label
+                        htmlFor="enroll-exp"
+                        className="block text-xs font-semibold text-slate-700 mb-1.5"
+                      >
+                        Current Trade Experience
+                      </label>
+                      <select
+                        id="enroll-exp"
+                        value={experienceLevel}
+                        onChange={(e) => setExperienceLevel(e.target.value)}
+                        className="w-full px-3.5 py-2.5 text-sm bg-white border border-slate-300 rounded-lg text-slate-900 focus:outline-none focus:border-blue-900"
+                      >
+                        <option value="Apprentice / Entry-Level (< 2 Years)">
+                          Apprentice / Entry-Level (&lt; 2 Years)
+                        </option>
+                        <option value="2–5 Years Shop Experience">
+                          2–5 Years Shop Experience
+                        </option>
+                        <option value="5+ Years Senior Technician">
+                          5+ Years Senior Technician
+                        </option>
+                        <option value="Service Advisor / Shop Manager">
+                          Service Advisor / Shop Manager
+                        </option>
+                      </select>
+                    </div>
+                  </div>
+
+                  <div>
+                    <label
+                      htmlFor="enroll-track"
+                      className="block text-xs font-semibold text-slate-700 mb-1.5"
+                    >
+                      Certification Program Track
+                    </label>
+                    <select
+                      id="enroll-track"
+                      value={selectedTrackId}
+                      onChange={(e) => setSelectedTrackId(e.target.value)}
+                      className="w-full px-3.5 py-2.5 text-sm bg-white border border-slate-300 rounded-lg text-slate-900 focus:outline-none focus:border-blue-900"
+                    >
+                      {CERTIFICATION_TRACKS.map((t) => (
+                        <option key={t.id} value={t.id}>
+                          {t.indexLabel}. {t.title}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+
+                  {formError && (
+                    <p
+                      role="alert"
+                      className="text-xs font-semibold text-red-700 bg-red-50 border border-red-200 rounded-lg px-3.5 py-2.5"
+                    >
+                      {formError}
+                    </p>
+                  )}
+
+                  <button
+                    type="submit"
+                    className="w-full py-3 px-6 text-sm font-semibold text-white bg-blue-900 rounded-lg hover:bg-blue-800 transition-colors cursor-pointer"
+                  >
+                    Complete Enrollment &amp; Activate Pass Guarantee
+                  </button>
+                </form>
+              )}
+            </div>
+          </div>
+        </section>
+      </main>
+
+      {/* Quiet Footer */}
+      <footer className="border-t border-slate-200 bg-white">
+        <div className="max-w-6xl mx-auto px-6 py-8 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-slate-500">
+          <div className="flex items-center gap-3">
+            <span className="font-display text-base font-bold text-slate-900">
+              Prodigy Pathways
+            </span>
+            <span>·</span>
+            <span>ASC &amp; ASE Trade Certification Academy</span>
+          </div>
+          <div className="flex items-center gap-6">
+            <a href="#programs" className="hover:text-slate-900">
+              Programs
+            </a>
+            <a href="#guarantee" className="hover:text-slate-900">
+              Pass Guarantee
+            </a>
+            <a href="#chat" className="hover:text-slate-900">
+              Study Chat
+            </a>
+            <span>© {new Date().getFullYear()} Prodigy Pathways</span>
+          </div>
+        </div>
+      </footer>
+
+      {/* 6-Week Syllabus Modal */}
+      <CourseSyllabusModal
+        track={inspectedTrack}
+        onClose={() => setInspectedTrack(null)}
+        onSelectForEnrollment={handleSelectTrackForEnrollment}
+      />
+    </div>
+  );
+}
+
+export default App;

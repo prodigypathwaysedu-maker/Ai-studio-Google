@@ -1,0 +1,6 @@
+{
+  "name": "Masterclass LLC",
+  "description": "Online trade-based labor and ASC/ASE mechanic certification programs with a 96.4% first-time pass rate guarantee.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
