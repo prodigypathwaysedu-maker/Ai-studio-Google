@@ -3,11 +3,8 @@
  *
  * Ported from the Muse student-portal prototype into the live site code.
  * State-based view switch only — no router. Login uses Firebase Auth
- * (email/password + Google) via src/services/portalAuth.ts, with a
- * name+email local preview sign-in as a fallback when the Firebase
- * Email/Password provider is not enabled yet. Progress is saved in
- * localStorage on this device. See portalAuth.ts: password login must
- * be enabled in the Firebase console before charging students.
+ * (email/password + Google) via src/services/portalAuth.ts. Progress is
+ * saved in localStorage on this device.
  *
  * Media honesty: the NotebookLM video (8:20), audio (21:03) and slide-deck
  * PDF were never exported, so those lessons show "export not uploaded
@@ -54,7 +51,6 @@ import {
   firebaseSignInWithEmail,
   firebaseSignInWithGoogle,
   loadLocalSession,
-  localSignIn,
   portalSignOut,
   type PortalStudent,
 } from '../services/portalAuth';
@@ -231,7 +227,6 @@ export function StudentPortal({ onBack }: { onBack: () => void }) {
         handleSignedIn(result.student);
       } else if (result.code === 'provider-not-enabled') {
         setAuthError(result.message);
-        setAuthNotice('You can still continue with name & email preview sign-in below while the Firebase provider is being enabled.');
       } else {
         setAuthError(result.message);
       }
@@ -247,25 +242,10 @@ export function StudentPortal({ onBack }: { onBack: () => void }) {
       const next = await firebaseSignInWithGoogle();
       handleSignedIn(next);
     } catch {
-      setAuthError('Google sign-in did not complete. Please try again or use name & email preview sign-in.');
+      setAuthError('Google sign-in did not complete. Please try again.');
     } finally {
       setAuthBusy(false);
     }
-  }
-
-  function handleLocalSignIn(e: React.FormEvent) {
-    e.preventDefault();
-    setAuthError(null);
-    if (authName.trim().length < 2) {
-      setAuthError('Please enter your full name for preview sign-in.');
-      return;
-    }
-    const emailPattern = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-    if (!emailPattern.test(authEmail.trim())) {
-      setAuthError('Please enter a valid email address.');
-      return;
-    }
-    handleSignedIn(localSignIn(authName, authEmail));
   }
 
   function markComplete(lessonId: string) {
@@ -310,7 +290,7 @@ export function StudentPortal({ onBack }: { onBack: () => void }) {
   /* ------------------------- Login ------------------------- */
   if (!student) {
     return (
-      <div className="max-w-6xl mx-auto px-6 py-14">
+      <div className="max-w-md mx-auto px-6 py-14">
         <button
           type="button"
           onClick={onBack}
@@ -318,24 +298,9 @@ export function StudentPortal({ onBack }: { onBack: () => void }) {
         >
           <ArrowLeft className="w-4 h-4" /> Back to Prodigy Pathways
         </button>
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 items-start">
-          <div className="lg:col-span-5 space-y-4">
-            <p className="text-xs font-mono uppercase tracking-wider text-amber-700 font-semibold">
-              Student Portal · ASE A1–A8
-            </p>
-            <h1 className="font-display text-4xl font-bold text-slate-900">Student Login</h1>
-            <p className="text-sm text-slate-600 leading-relaxed">
-              Sign in to access your A1–A8 Automotive course: 22 lessons across all 8 ASE areas, flashcards, practice quizzes, the Diagnostic Workbench simulator and 3 timed mock exams at the 85% pass mark.
-            </p>
-            <div className="bg-white border border-slate-200 rounded-xl p-5 space-y-2 text-xs text-slate-600">
-              <p className="font-semibold text-slate-900 text-sm">What’s inside</p>
-              <p>· 22 lessons · {FLASHCARD_COUNT} flashcards · {TOTAL_QUESTION_COUNT} practice &amp; mock questions</p>
-              <p>· Video “Anatomy of the Engine Block” (8:20) and audio “Diagnosing Interconnected Vehicle Network Faults” (21:03) — study notes cover them until the exported files are uploaded.</p>
-              <p>· A3, A4 &amp; A7 lessons are labelled “general ASE knowledge — review pending”.</p>
-            </div>
-          </div>
-
-          <div className="lg:col-span-7 bg-white border border-slate-200 rounded-xl p-6 sm:p-8">
+        <div className="bg-white border border-slate-200 rounded-xl p-6 sm:p-8">
+          <h1 className="font-display text-3xl font-bold text-slate-900 text-center">Student Login</h1>
+          <div className="flex justify-center mt-6">
             <div className="inline-flex gap-1 p-1 bg-slate-200/70 rounded-lg mb-6">
               {(['signin', 'create'] as const).map((mode) => (
                 <button
@@ -348,6 +313,7 @@ export function StudentPortal({ onBack }: { onBack: () => void }) {
                 </button>
               ))}
             </div>
+          </div>
 
             <form onSubmit={handleEmailAuth} className="space-y-4">
               {authMode === 'create' && (
@@ -384,20 +350,6 @@ export function StudentPortal({ onBack }: { onBack: () => void }) {
             <button type="button" onClick={handleGoogle} disabled={authBusy} className="w-full py-2.5 px-4 text-sm font-semibold text-slate-800 bg-white border border-slate-300 rounded-lg hover:bg-slate-50 transition-colors cursor-pointer disabled:opacity-60">
               Continue with Google
             </button>
-
-            <form onSubmit={handleLocalSignIn} className="mt-5 pt-5 border-t border-slate-100">
-              <p className="text-xs text-slate-500 mb-3">
-                Preview sign-in (name &amp; email, no password) — progress is saved on this device only. Password login is the next step before charging students: enable the Email/Password provider in the Firebase console.
-              </p>
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                <input type="text" value={authName} onChange={(e) => setAuthName(e.target.value)} placeholder="Full name" aria-label="Full name for preview sign-in" className="px-3.5 py-2.5 text-sm bg-white border border-slate-300 rounded-lg text-slate-900 focus:outline-none focus:border-blue-900" />
-                <input type="email" value={authEmail} onChange={(e) => setAuthEmail(e.target.value)} placeholder="Email address" aria-label="Email address for preview sign-in" className="px-3.5 py-2.5 text-sm bg-white border border-slate-300 rounded-lg text-slate-900 focus:outline-none focus:border-blue-900" />
-              </div>
-              <button type="submit" className="mt-3 w-full py-2.5 px-4 text-sm font-semibold text-slate-800 bg-slate-100 border border-slate-300 rounded-lg hover:bg-slate-200 transition-colors cursor-pointer">
-                Continue with Name &amp; Email (Preview)
-              </button>
-            </form>
-          </div>
         </div>
       </div>
     );
@@ -414,13 +366,8 @@ export function StudentPortal({ onBack }: { onBack: () => void }) {
             </button>
             <h1 className="font-display text-3xl sm:text-4xl font-bold text-slate-900">Welcome back, {student.name.split(' ')[0]}</h1>
             <p className="text-sm text-slate-600 mt-1">
-              A1–A8 Automotive Technician · {completed.length} of {ALL_LESSONS.length} lessons complete · {student.method === 'local' ? 'Preview sign-in (name & email)' : 'Signed in with Firebase'}
+              A1–A8 Automotive Technician · {completed.length} of {ALL_LESSONS.length} lessons complete · Signed in with Firebase
             </p>
-            {student.method === 'local' && (
-              <p className="mt-2 text-xs font-semibold text-amber-800 bg-amber-50 border border-amber-200 rounded-lg px-3 py-2 inline-block">
-                Preview sign-in — progress is saved on this device only. Enable Firebase Email/Password sign-in before charging students.
-              </p>
-            )}
           </div>
           <div className="flex gap-2">
             <button type="button" onClick={() => setView('mocks')} className="px-4 py-2 text-xs font-semibold text-white bg-blue-900 rounded-lg hover:bg-blue-800 cursor-pointer inline-flex items-center gap-1.5">

@@ -5,19 +5,14 @@
  * 1. Firebase Auth — email/password (create account / sign in) using the
  *    same Firebase project already configured for Google Chat
  *    (firebase-applet-config.json, project gen-lang-client-0843424946).
- *    This is real password login — but it only works once the
- *    Email/Password provider is enabled in the Firebase console
- *    (Authentication → Sign-in method → Email/Password). If it is not
- *    enabled, Firebase returns `auth/operation-not-allowed` and the
- *    portal falls back to option 3 below, with a clear note in the UI.
+ *    The Email/Password provider is enabled in the Firebase console
+ *    (Authentication → Sign-in method → Email/Password).
  * 2. Firebase Auth — Google sign-in (same provider already used by
  *    GoogleChatHub, so this path works today).
- * 3. Local preview sign-in — name + email, session and progress saved
- *    in localStorage on this device only. This is what the portal uses
- *    until the Firebase Email/Password provider is enabled. It is NOT
- *    secure login and must NOT be used to charge students: enable the
- *    Firebase provider (and a real backend enrolment check) before
- *    selling access through the portal.
+ *
+ * There is no name+email preview sign-in: every login goes through
+ * Firebase. The signed-in session is cached in localStorage on this
+ * device so the portal remembers the student between visits.
  *
  * No secrets are added here — the Firebase web config is the public
  * client config already committed in firebase-applet-config.json.
@@ -64,7 +59,7 @@ export function loadLocalSession(): PortalStudent | null {
     if (!raw) return null;
     const parsed = JSON.parse(raw) as PortalStudent;
     if (parsed && typeof parsed.name === 'string' && typeof parsed.email === 'string') {
-      return { ...parsed, method: 'local' };
+      return { ...parsed, method: 'firebase' };
     }
     return null;
   } catch {
@@ -78,12 +73,6 @@ export function clearLocalSession(): void {
   } catch {
     /* ignore */
   }
-}
-
-export function localSignIn(name: string, email: string): PortalStudent {
-  const student: PortalStudent = { name: name.trim(), email: email.trim().toLowerCase(), method: 'local' };
-  saveLocalSession(student);
-  return student;
 }
 
 export async function firebaseSignInWithGoogle(): Promise<PortalStudent> {
