@@ -10,6 +10,7 @@ import {
 import { AnimatedCounter } from './components/AnimatedCounter';
 import { CourseSyllabusModal } from './components/CourseSyllabusModal';
 import { GoogleChatHub } from './components/GoogleChatHub';
+import { StudentPortal } from './components/StudentPortal';
 
 type TrackFilter = 'all' | 'asc-ase' | 'hybrid-ev' | 'diesel';
 
@@ -24,6 +25,8 @@ interface EnrollmentSubmission {
 
 export function App() {
   const prefersReducedMotion = useReducedMotion();
+  // Site view: marketing home page, or the A1–A8 student portal.
+  const [view, setView] = useState<'home' | 'portal'>('home');
   const [activeFilter, setActiveFilter] = useState<TrackFilter>('all');
   const [inspectedTrack, setInspectedTrack] =
     useState<CertificationTrack | null>(null);
@@ -104,6 +107,11 @@ export function App() {
           {/* Zone 1: Single text element wordmark */}
           <a
             href="#"
+            onClick={(e) => {
+              e.preventDefault();
+              setView('home');
+              window.scrollTo({ top: 0 });
+            }}
             className="font-display text-2xl font-bold tracking-tight text-slate-900 whitespace-nowrap shrink-0"
           >
             Prodigy Pathways
@@ -116,34 +124,53 @@ export function App() {
           >
             <a
               href="#programs"
+              onClick={() => setView('home')}
               className="hover:text-slate-900 hover:underline underline-offset-4 transition-colors whitespace-nowrap shrink-0"
             >
               Programs
             </a>
             <a
               href="#guarantee"
+              onClick={() => setView('home')}
               className="hover:text-slate-900 hover:underline underline-offset-4 transition-colors whitespace-nowrap shrink-0"
             >
               Pass Guarantee
             </a>
             <a
               href="#chat"
+              onClick={() => setView('home')}
               className="hover:text-slate-900 hover:underline underline-offset-4 transition-colors whitespace-nowrap shrink-0"
             >
               Study Chat
             </a>
             <a
               href="#enroll"
+              onClick={() => setView('home')}
               className="hover:text-slate-900 hover:underline underline-offset-4 transition-colors whitespace-nowrap shrink-0"
             >
               Enroll
             </a>
+            <button
+              type="button"
+              onClick={() => setView('portal')}
+              className="hover:text-slate-900 hover:underline underline-offset-4 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+            >
+              Student Login
+            </button>
           </nav>
 
-          {/* Zone 3: 1 primary action */}
-          <div className="flex items-center shrink-0">
+          {/* Zone 3: 1 primary action + Student Login */}
+          <div className="flex items-center gap-2 shrink-0">
+            <button
+              type="button"
+              onClick={() => setView('portal')}
+              className="px-4 py-2 text-xs font-semibold text-slate-800 bg-white border border-slate-300 rounded-lg hover:bg-slate-50 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+            >
+              Student Login
+            </button>
             <a
               href="#enroll"
+              onClick={() => setView('home')}
               className="px-4 py-2 text-xs font-semibold text-white bg-blue-900 rounded-lg hover:bg-blue-800 transition-colors whitespace-nowrap shrink-0"
             >
               Start Enrollment
@@ -152,6 +179,9 @@ export function App() {
         </div>
       </header>
 
+      {view === 'portal' ? (
+        <StudentPortal onBack={() => setView('home')} />
+      ) : (
       <main className="flex-1">
         {/* Section 1: Hero Split + Full-Width 4-Column KPI Strip */}
         <section className="max-w-6xl mx-auto px-6 pt-10 pb-14">
@@ -803,6 +833,7 @@ export function App() {
           </div>
         </section>
       </main>
+      )}
 
       {/* Quiet Footer */}
       <footer className="border-t border-slate-200 bg-white">
@@ -815,15 +846,18 @@ export function App() {
             <span>ASC &amp; ASE Trade Certification Academy</span>
           </div>
           <div className="flex items-center gap-6">
-            <a href="#programs" className="hover:text-slate-900">
+            <a href="#programs" onClick={() => setView('home')} className="hover:text-slate-900">
               Programs
             </a>
-            <a href="#guarantee" className="hover:text-slate-900">
+            <a href="#guarantee" onClick={() => setView('home')} className="hover:text-slate-900">
               Pass Guarantee
             </a>
-            <a href="#chat" className="hover:text-slate-900">
+            <a href="#chat" onClick={() => setView('home')} className="hover:text-slate-900">
               Study Chat
             </a>
+            <button type="button" onClick={() => setView('portal')} className="hover:text-slate-900 cursor-pointer">
+              Student Login
+            </button>
             <span>© {new Date().getFullYear()} Prodigy Pathways</span>
           </div>
         </div>
