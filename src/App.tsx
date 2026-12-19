@@ -12,7 +12,7 @@ import { CourseSyllabusModal } from './components/CourseSyllabusModal';
 import { GoogleChatHub } from './components/GoogleChatHub';
 import { StudentPortal } from './components/StudentPortal';
 
-type TrackFilter = 'all' | 'asc-ase' | 'hybrid-ev' | 'diesel';
+type TrackFilter = 'all' | 'ase-core' | 'hybrid-ev' | 'diesel';
 
 interface EnrollmentSubmission {
   confirmationCode: string;
@@ -199,11 +199,11 @@ export function App() {
                   textWrap: 'balance',
                 }}
               >
-                Pass Your ASC &amp; ASE Mechanic Certifications on the First Attempt.
+                Pass Your ASE Mechanic Certifications on the First Attempt.
               </h1>
 
               <p className="text-base text-slate-600 leading-relaxed max-w-xl">
-                Prodigy Pathways delivers structured 6-week online trade programs for automotive, hybrid/EV, and heavy-diesel technicians—backed by a{' '}
+                Prodigy Pathways delivers structured 12 to 16 week online trade programs for automotive, hybrid/EV, and heavy-diesel technicians—backed by a{' '}
                 <strong className="font-semibold text-slate-900">
                   96.4% verified first-time pass rate
                 </strong>{' '}
@@ -245,7 +245,7 @@ export function App() {
                       Prodigy Pathways Diagnostic Bay
                     </p>
                     <p className="text-xs text-slate-300 mt-1">
-                      ASC &amp; ASE A1–A8 · L3 Hybrid · T1–T8 Diesel
+                      ASE A1–A8 · L3 Hybrid · T1–T8 Diesel
                     </p>
                   </div>
                 )}
@@ -255,7 +255,7 @@ export function App() {
                   text-white
                 ">
                   <p className="text-xs font-mono text-amber-300">
-                    2026 COHORT ENROLLMENT OPEN
+                    2027 COHORT ENROLLMENT OPEN
                   </p>
                   <p className="text-sm font-medium mt-0.5">
                     48+ Virtual Diagnostic Bay Labs &amp; Proctored Exam Sprints
@@ -270,6 +270,7 @@ export function App() {
             {[
               {
                 target: 96.4,
+                display: null,
                 decimals: 1,
                 suffix: '%',
                 useCommas: false,
@@ -278,6 +279,7 @@ export function App() {
               },
               {
                 target: 100,
+                display: null,
                 decimals: 0,
                 suffix: '%',
                 useCommas: false,
@@ -285,7 +287,8 @@ export function App() {
                 sub: 'Plus official exam retake fee covered',
               },
               {
-                target: 6,
+                target: 16,
+                display: '12 to 16 Weeks',
                 decimals: 0,
                 suffix: ' Weeks',
                 useCommas: false,
@@ -307,12 +310,14 @@ export function App() {
                 className="bg-white border border-slate-200 rounded-xl p-5"
               >
                 <p className="text-3xl font-bold font-mono tabular-nums text-slate-900">
-                  <AnimatedCounter
-                    target={kpi.target}
-                    decimals={kpi.decimals}
-                    suffix={kpi.suffix}
-                    useCommas={kpi.useCommas}
-                  />
+                  {kpi.display ?? (
+                    <AnimatedCounter
+                      target={kpi.target}
+                      decimals={kpi.decimals}
+                      suffix={kpi.suffix}
+                      useCommas={kpi.useCommas}
+                    />
+                  )}
                 </p>
                 <p className="text-xs font-semibold text-slate-700 mt-1">
                   {kpi.label}
@@ -337,7 +342,7 @@ export function App() {
                 Trade &amp; Mechanic Certification Tracks
               </h2>
               <p className="text-sm sm:text-base text-slate-600">
-                Every track follows a 6-week syllabus combining HD diagnostic teardowns, virtual fault-tree labs, and three timed proctored mock exams.
+                Every track follows a 12 to 16 week syllabus combining HD diagnostic teardowns, virtual fault-tree labs, and three timed proctored mock exams.
               </p>
             </div>
 
@@ -350,7 +355,7 @@ export function App() {
               {(
                 [
                   { id: 'all', label: 'All Tracks' },
-                  { id: 'asc-ase', label: 'ASC / ASE Core' },
+                  { id: 'ase-core', label: 'ASE Core' },
                   { id: 'hybrid-ev', label: 'Hybrid & EV' },
                   { id: 'diesel', label: 'Heavy Diesel' },
                 ] as const
@@ -421,7 +426,7 @@ export function App() {
                           {track.indexLabel}. {track.code}
                         </span>
                         <span aria-hidden="true">·</span>
-                        <span>{track.durationWeeks} Weeks</span>
+                        <span>{track.durationRange} Weeks</span>
                         <span aria-hidden="true">·</span>
                         <span>{track.labHours} Lab Hours</span>
                         <span aria-hidden="true">·</span>
@@ -438,7 +443,7 @@ export function App() {
                         {track.summary}
                       </p>
 
-                      {/* Preview of first 3 syllabus weeks */}
+                      {/* Preview of first 3 syllabus modules */}
                       <div className="pt-2 space-y-1.5 border-t border-slate-100">
                         {track.syllabus.slice(0, 3).map((wk) => (
                           <div
@@ -446,7 +451,7 @@ export function App() {
                             className="text-xs"
                           >
                             <span className="text-slate-700 font-medium block truncate">
-                              Week {wk.week}: {wk.title}
+                              Module {wk.week}: {wk.title}
                             </span>
                           </div>
                         ))}
@@ -468,7 +473,7 @@ export function App() {
                         onClick={() => setInspectedTrack(track)}
                         className="px-3.5 py-2 text-xs font-semibold text-slate-800 bg-white border border-slate-300 rounded-lg hover:bg-slate-100 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
                       >
-                        View 6-Week Syllabus
+                        View 12 to 16 Week Syllabus
                       </button>
                       <button
                         type="button"
@@ -500,10 +505,10 @@ export function App() {
                 <span>Written Exam Pass Guarantee</span>
               </div>
               <h2 className="font-display text-3xl sm:text-4xl font-bold text-slate-900">
-                Pass Your Official ASC/ASE Test — Or We Refund 100% of Tuition.
+                Pass Your Official ASE Test — Or We Refund 100% of Tuition.
               </h2>
               <p className="text-sm sm:text-base text-slate-600 leading-relaxed">
-                We don’t sell passive video libraries. Our 6-week course structure is engineered around official ASE and ASC task lists. Complete the coursework and hit our mock-exam benchmark, and your pass is contractually backed.
+                We don’t sell passive video libraries. Our 12 to 16 week course structure is engineered around official ASE task lists. Complete the coursework and hit our mock-exam benchmark, and your pass is contractually backed.
               </p>
               <div className="pt-2">
                 <a
@@ -591,7 +596,7 @@ export function App() {
               Live Instructor &amp; Cohort Google Chat
             </h2>
             <p className="text-sm sm:text-base text-slate-600">
-              Sign in with your Google Workspace account to join active ASC/ASE study rooms, review diagnostic threads, and message our certified instructors.
+              Sign in with your Google Workspace account to join active ASE study rooms, review diagnostic threads, and message our certified instructors.
             </p>
           </div>
 
@@ -610,10 +615,10 @@ export function App() {
                 Cohort Registration
               </p>
               <h2 className="font-display text-3xl sm:text-4xl font-bold text-slate-900">
-                Reserve Your Seat in the Next 6-Week Cohort
+                Reserve Your Seat in the Next 12 to 16 Week Cohort
               </h2>
               <p className="text-sm sm:text-base text-slate-600 leading-relaxed">
-                Immediate access to all 6 weekly video modules, virtual diagnostic bay labs, and proctored ASC/ASE exam simulators upon registration.
+                Immediate access to all video modules, virtual diagnostic bay labs, and proctored ASE exam simulators upon registration.
               </p>
 
               <div className="bg-white border border-slate-200 rounded-xl p-5 space-y-3">
@@ -626,7 +631,7 @@ export function App() {
                 <div className="text-xs font-mono text-slate-600 flex flex-wrap gap-2 tabular-nums">
                   <span>{selectedTrack.code}</span>
                   <span>·</span>
-                  <span>{selectedTrack.durationWeeks} Weeks</span>
+                  <span>{selectedTrack.durationRange} Weeks</span>
                   <span>·</span>
                   <span>{selectedTrack.passRate} Pass Rate</span>
                 </div>
@@ -843,7 +848,7 @@ export function App() {
               Prodigy Pathways
             </span>
             <span>·</span>
-            <span>ASC &amp; ASE Trade Certification Academy</span>
+            <span>ASE Trade Certification Academy</span>
           </div>
           <div className="flex items-center gap-6">
             <a href="#programs" onClick={() => setView('home')} className="hover:text-slate-900">
@@ -863,7 +868,7 @@ export function App() {
         </div>
       </footer>
 
-      {/* 6-Week Syllabus Modal */}
+      {/* Syllabus Modal */}
       <CourseSyllabusModal
         track={inspectedTrack}
         onClose={() => setInspectedTrack(null)}

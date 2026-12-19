@@ -27,7 +27,7 @@ export const CourseSyllabusModal: React.FC<CourseSyllabusModalProps> = ({
         <div className="px-6 py-5 border-b border-slate-200 flex items-start justify-between gap-4 bg-slate-50">
           <div>
             <p className="text-xs font-mono text-amber-700 font-semibold">
-              {track.indexLabel}. {track.code} · {track.durationWeeks}-Week Structured Syllabus
+              {track.indexLabel}. {track.code} · {track.durationRange} Week Structured Syllabus
             </p>
             <h3
               id="syllabus-modal-title"
@@ -59,7 +59,7 @@ export const CourseSyllabusModal: React.FC<CourseSyllabusModalProps> = ({
             <div>
               <p className="text-xs text-slate-500">Program Length</p>
               <p className="text-xl font-bold font-mono tabular-nums text-slate-900 mt-0.5">
-                {track.durationWeeks} Weeks
+                {track.durationRange} Weeks
               </p>
             </div>
             <div>
@@ -94,16 +94,16 @@ export const CourseSyllabusModal: React.FC<CourseSyllabusModalProps> = ({
             </div>
           </div>
 
-          {/* 6-Week Course-Style Breakdown */}
+          {/* Module Breakdown */}
           <div>
             <h4 className="text-sm font-semibold text-slate-900 uppercase tracking-wider mb-3">
-              Week-by-Week Course Curriculum
+              Module-by-Module Course Curriculum
             </h4>
             <div className="divide-y divide-slate-200 border border-slate-200 rounded-lg">
               {track.syllabus.map((item) => (
                 <div key={item.week} className="p-4 space-y-1">
                   <div className="text-sm font-semibold text-slate-900">
-                    Week {item.week}: {item.title}
+                    Module {item.week}: {item.title}
                   </div>
                   <p className="text-sm text-slate-600">{item.outcome}</p>
                 </div>

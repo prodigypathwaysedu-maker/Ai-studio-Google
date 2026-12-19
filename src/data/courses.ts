@@ -9,11 +9,11 @@ export interface CertificationTrack {
   id: string;
   indexLabel: string;
   code: string;
-  category: 'asc-ase' | 'hybrid-ev' | 'diesel';
+  category: 'ase-core' | 'hybrid-ev' | 'diesel';
   categoryLabel: string;
   title: string;
   summary: string;
-  durationWeeks: number;
+  durationRange: string;
   labHours: number;
   passRate: string;
   tuitionFull: number;
@@ -27,15 +27,15 @@ export interface CertificationTrack {
 
 export const CERTIFICATION_TRACKS: CertificationTrack[] = [
   {
-    id: 'master-asc-ase',
+    id: 'master-ase',
     indexLabel: '01',
-    code: 'ASC / ASE A1–A8',
-    category: 'asc-ase',
-    categoryLabel: 'ASC & ASE Core',
-    title: 'Master ASC & ASE A1–A8 Automotive Technician',
+    code: 'ASE A1–A8',
+    category: 'ase-core',
+    categoryLabel: 'ASE Core',
+    title: 'Master ASE A1–A8 Automotive Technician',
     summary:
-      'Complete 6-week structured preparation covering Engine Repair, Automatic & Manual Transmissions, Suspension/Steering, Brakes, Electrical Systems, HVAC, and Engine Performance.',
-    durationWeeks: 6,
+      'Complete 12 to 16 week structured preparation covering Engine Repair, Automatic & Manual Transmissions, Suspension/Steering, Brakes, Electrical Systems, HVAC, and Engine Performance.',
+    durationRange: '12 to 16',
     labHours: 48,
     passRate: '97.2%',
     tuitionFull: 1290,
@@ -86,7 +86,7 @@ export const CERTIFICATION_TRACKS: CertificationTrack[] = [
       },
       {
         week: 6,
-        title: 'Proctored ASC/ASE Full-Length Mock Exam Sprint',
+        title: 'Proctored ASE Full-Length Mock Exam Sprint',
         hours: '8 hrs timed exam simulations',
         outcome: 'Three 50-question timed proctored exams; 85%+ score unlocks Pass Guarantee.',
       },
@@ -101,7 +101,7 @@ export const CERTIFICATION_TRACKS: CertificationTrack[] = [
     title: 'L3 Light Duty Hybrid & Electric Vehicle Specialist',
     summary:
       'High-voltage safety protocols, inverter/converter diagnostics, battery pack thermal management, and regenerative braking systems for modern electrified fleets.',
-    durationWeeks: 6,
+    durationRange: '12 to 16',
     labHours: 42,
     passRate: '96.8%',
     tuitionFull: 1150,
@@ -162,7 +162,7 @@ export const CERTIFICATION_TRACKS: CertificationTrack[] = [
     title: 'Medium & Heavy-Duty Diesel Master Track (T1–T8)',
     summary:
       'Commercial fleet and Class 8 diesel certification prep covering high-pressure common-rail fuel systems, aftertreatment (DPF/SCR), air brakes, and heavy drivetrains.',
-    durationWeeks: 6,
+    durationRange: '12 to 16',
     labHours: 52,
     passRate: '95.9%',
     tuitionFull: 1390,
@@ -217,22 +217,22 @@ export const CERTIFICATION_TRACKS: CertificationTrack[] = [
     ],
   },
   {
-    id: 'asc-service-consultant',
+    id: 'ase-service-consultant',
     indexLabel: '04',
-    code: 'ASC / ASE C1',
-    category: 'asc-ase',
-    categoryLabel: 'ASC & ASE Core',
-    title: 'Automotive Service Consultant (ASC / C1) & Shop Operations',
+    code: 'ASE C1',
+    category: 'ase-core',
+    categoryLabel: 'ASE Core',
+    title: 'Automotive Service Consultant (C1) & Shop Operations',
     summary:
       'Designed for lead technicians transitioning to service advising and shop management: technical triage, labor-time estimating, warranty compliance, and customer communication.',
-    durationWeeks: 6,
+    durationRange: '12 to 16',
     labHours: 36,
     passRate: '96.1%',
     tuitionFull: 890,
     tuitionMonthly: 310,
     certificationsCovered: [
       'C1 Automobile Service Consultant',
-      'ASC Technical Triage & Estimating',
+      'Technical Triage & Estimating',
       'Warranty & OEM Recall Compliance',
       'Digital Vehicle Inspection (DVI) Workflow',
     ],
@@ -269,7 +269,7 @@ export const CERTIFICATION_TRACKS: CertificationTrack[] = [
       },
       {
         week: 6,
-        title: 'ASC / C1 Proctored Certification Exam Simulation',
+        title: 'C1 Proctored Certification Exam Simulation',
         hours: '6 hrs timed exam simulations',
         outcome: 'Three timed C1 scenario exams; 85%+ score activates our 100% Pass Guarantee.',
       },
@@ -287,24 +287,24 @@ export interface GuaranteeStep {
 export const PASS_GUARANTEE_STEPS: GuaranteeStep[] = [
   {
     step: '01',
-    title: 'Complete All 6 Structured Modules',
+    title: 'Complete All Structured Modules',
     requirement: '100% Video & Virtual Lab Completion',
     detail:
-      'Work through every weekly diagnostic lesson and interactive fault-tree lab at your own pace within 6 months of enrollment.',
+      'Work through every diagnostic lesson and interactive fault-tree lab at your own pace within 6 months of enrollment.',
   },
   {
     step: '02',
     title: 'Score 85%+ on 3 Proctored Mock Exams',
     requirement: 'Verified Exam Readiness Benchmark',
     detail:
-      'Pass three full-length, timed ASC/ASE practice exams inside our testing portal with a score of 85% or higher.',
+      'Pass three full-length, timed ASE practice exams inside our testing portal with a score of 85% or higher.',
   },
   {
     step: '03',
     title: 'Pass Your Official Exam — Or We Pay',
     requirement: '100% Tuition Refund + Retake Fee Covered',
     detail:
-      'If you meet steps 01 and 02 and do not pass your official ASC/ASE test on the first attempt, we refund 100% of your tuition and cover your next exam registration fee.',
+      'If you meet steps 01 and 02 and do not pass your official ASE test on the first attempt, we refund 100% of your tuition and cover your next exam registration fee.',
   },
 ];
 
@@ -322,9 +322,9 @@ export const GRADUATE_OUTCOMES: GraduateOutcome[] = [
     name: 'Marcus Delgado',
     role: 'Lead Diagnostic Technician (ASE Master A1–A8)',
     organization: 'Precision Fleet & Auto, Phoenix AZ',
-    track: 'Master ASC & ASE A1–A8',
+    track: 'Master ASE A1–A8',
     before: 'Failed A6 Electrical and A8 Engine Performance twice using self-study books.',
-    outcome: 'Passed all 8 exams on the first sitting after Week 6 mock sprints; promoted to Lead Diagnostician (+$14,500/yr).',
+    outcome: 'Passed all 8 exams on the first sitting after the final mock-exam sprints; promoted to Lead Diagnostician (+$14,500/yr).',
   },
   {
     name: 'Hannah Lindqvist',
@@ -336,9 +336,9 @@ export const GRADUATE_OUTCOMES: GraduateOutcome[] = [
   },
   {
     name: 'Devon Brooks',
-    role: 'Senior Service Consultant (ASC / C1)',
+    role: 'Senior Service Consultant (C1)',
     organization: 'Tri-County Commercial Diesel, Columbus OH',
-    track: 'ASC / C1 & Diesel T2/T4',
+    track: 'C1 & Diesel T2/T4',
     before: 'Transitioned from wrenching to the service desk without formal estimating or C1 credentials.',
     outcome: 'Passed C1 and T2/T4 back-to-back with 91% average score; cut shop comeback rate by 38%.',
   },
