@@ -25,85 +25,69 @@ interface EnrollmentSubmission {
   experienceLevel: string;
 }
 
-// Course pricing mirrors the Prodigy Pathways Whop store
-// (https://whop.com/prodigy-pathways/products/), checked 2026-12-20.
-const WHOP_COURSES = [
+// Course pricing for every ASE series offered.
+const COURSE_PRICING = [
   {
     name: 'ASE A Series Certification Exam Preparation Course',
     price: '$9,500',
-    url: 'https://whop.com/prodigy-pathways/products/ase-a-series-certification-exam-preparation-course/',
   },
   {
     name: 'ASE B Series Certification Exam Preparation Course',
     price: '$3,800',
-    url: 'https://whop.com/prodigy-pathways/products/ase-b-series-certification-exam-preparation-course/',
   },
   {
     name: 'ASE C Series Certification Exam Prep',
     price: '$3,800',
-    url: 'https://whop.com/prodigy-pathways/products/ase-c-series-certification-exam-prep/',
   },
   {
     name: 'ASE F Series Certification Exam Prep',
     price: '$3,800',
-    url: 'https://whop.com/prodigy-pathways/products/ase-f-series-certification-exam-prep/',
   },
   {
     name: 'ASE G Series Certification Exam Prep',
     price: '$3,800',
-    url: 'https://whop.com/prodigy-pathways/products/ase-g-series-certification-exam-prep/',
   },
   {
     name: 'ASE H Series Certification Exam Prep',
     price: '$7,000',
-    url: 'https://whop.com/prodigy-pathways/products/ase-h-series-certification-exam-prep/',
   },
   {
     name: 'ASE L Series Certification Exam Prep',
     price: '$7,000',
-    url: 'https://whop.com/prodigy-pathways/products/ase-l-series-certification-exam-prep/',
   },
   {
     name: 'ASE MIL Series Certification Exam Prep',
     price: '$9,000',
-    url: 'https://whop.com/prodigy-pathways/products/ase-mil-series-certification-exam-prep/',
   },
   {
     name: 'ASE P Series Certification Exam Prep',
     price: '$2,200',
-    url: 'https://whop.com/prodigy-pathways/products/ase-p-series-certification-exam-prep/',
   },
   {
     name: 'ASE S Series Certification Exam Prep',
     price: '$8,500',
-    url: 'https://whop.com/prodigy-pathways/products/ase-s-series-certification-exam-prep/',
   },
   {
     name: 'ASE A/B/C Certification Exam Prep',
     price: '$18,500',
-    url: 'https://whop.com/prodigy-pathways/products/ase-t-series-certification-exam-prep/',
   },
 ];
 
-// Prices for the four tracks featured on this site, matched to Whop.
-// The T1–T8 diesel track has no T Series product on the public Whop
-// store, so it links to the store instead of showing an invented price.
-const TRACK_PRICES: Record<string, { price: string | null; url: string }> = {
+// Prices for the four tracks featured on this site. The T1–T8 diesel
+// track price is still to be confirmed, so it shows a contact prompt
+// instead of an invented price.
+const TRACK_PRICES: Record<string, { price: string | null }> = {
   'master-ase': {
     price: '$9,500',
-    url: 'https://whop.com/prodigy-pathways/products/ase-a-series-certification-exam-preparation-course/',
   },
   'hybrid-ev-l3': {
     price: '$7,000',
-    url: 'https://whop.com/prodigy-pathways/products/ase-l-series-certification-exam-prep/',
   },
   'diesel-t1-t8': {
     price: null,
-    url: 'https://whop.com/prodigy-pathways/products/',
   },
   'ase-service-consultant': {
     price: '$3,800',
-    url: 'https://whop.com/prodigy-pathways/products/ase-c-series-certification-exam-prep/',
   },
 };
 
@@ -563,12 +547,10 @@ export function App() {
                         </p>
                       ) : (
                         <a
-                          href={TRACK_PRICES[track.id]?.url}
-                          target="_blank"
-                          rel="noreferrer"
+                          href="#enroll"
                           className="font-display text-lg font-bold text-blue-900 hover:underline underline-offset-4"
                         >
-                          See Whop store for pricing
+                          Contact us for pricing
                         </a>
                       )}
                       <span className="text-xs font-mono font-semibold text-slate-700">
@@ -601,7 +583,7 @@ export function App() {
           </div>
         </section>
 
-        {/* Section 3: Tailored classes, 1-on-1 tutoring & Whop-matched pricing */}
+        {/* Section 3: Tailored classes, 1-on-1 tutoring & course pricing */}
         <section
           id="pricing"
           className="max-w-6xl mx-auto px-6 py-14 border-t border-slate-200"
@@ -677,15 +659,15 @@ export function App() {
               Tuition for Every ASE Series
             </h2>
             <p className="text-sm sm:text-base text-slate-600">
-              Prices below match our Whop store. Choose your series to view
-              the full course and enroll through Whop.
+              Every course is tailored to you, with custom 1-on-1 tutoring
+              available. Choose your series and enroll below.
             </p>
           </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6 mt-8">
-            {WHOP_COURSES.map((course) => (
+            {COURSE_PRICING.map((course) => (
               <article
-                key={course.url}
+                key={course.name}
                 className="bg-white border border-slate-200 rounded-xl p-6 flex flex-col justify-between gap-5"
               >
                 <h3 className="font-display text-lg font-bold text-slate-900 leading-snug">
@@ -696,12 +678,10 @@ export function App() {
                     {course.price}
                   </p>
                   <a
-                    href={course.url}
-                    target="_blank"
-                    rel="noreferrer"
+                    href="#enroll"
                     className="px-4 py-2 text-xs font-semibold text-white bg-blue-900 rounded-lg hover:bg-blue-800 transition-colors whitespace-nowrap shrink-0"
                   >
-                    View on Whop
+                    Enroll
                   </a>
                 </div>
               </article>
@@ -860,12 +840,10 @@ export function App() {
                     </span>
                   ) : (
                     <a
-                      href={TRACK_PRICES[selectedTrack.id]?.url}
-                      target="_blank"
-                      rel="noreferrer"
+                      href="#enroll"
                       className="text-xs font-semibold text-blue-900 hover:underline underline-offset-4"
                     >
-                      See Whop store for pricing
+                      Contact us for pricing
                     </a>
                   )}
                 </div>
