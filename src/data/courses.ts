@@ -1,6 +1,7 @@
 import engineDiagnosticsImage from '../assets/images/course_engine_diagnostics_1793856287946.jpg';
 import electricalHybridImage from '../assets/images/course_electrical_hybrid_1793856288449.jpg';
 import dieselHeavyImage from '../assets/images/course_diesel_heavy_1793856288685.jpg';
+import { serviceConsultantImage } from '../assets/serviceConsultantImage';
 
 export interface SyllabusWeek {
   week: number;
@@ -229,6 +230,8 @@ export const CERTIFICATION_TRACKS: CertificationTrack[] = [
     title: 'Automotive Service Consultant (C1) & Shop Operations',
     summary:
       'Designed for lead technicians transitioning to service advising and shop management: technical triage, labor-time estimating, warranty compliance, and customer communication.',
+    imageUrl: serviceConsultantImage,
+    imageAlt: 'Automotive service consultant reviewing a digital vehicle inspection with a customer at the service counter',
     durationRange: '12 to 16',
     labHours: 36,
     passRate: '96.1%',

@@ -22,52 +22,64 @@ interface EnrollmentSubmission {
   email: string;
   phone: string;
   trackTitle: string;
+  tuition: string;
   experienceLevel: string;
 }
 
 // Course pricing for every ASE series offered.
 const COURSE_PRICING = [
   {
+    id: 'a-series',
     name: 'ASE A Series Certification Exam Preparation Course',
     price: '$9,500',
   },
   {
+    id: 'b-series',
     name: 'ASE B Series Certification Exam Preparation Course',
     price: '$3,800',
   },
   {
+    id: 'c-series',
     name: 'ASE C Series Certification Exam Prep',
     price: '$3,800',
   },
   {
+    id: 'f-series',
     name: 'ASE F Series Certification Exam Prep',
     price: '$3,800',
   },
   {
+    id: 'g-series',
     name: 'ASE G Series Certification Exam Prep',
     price: '$3,800',
   },
   {
+    id: 'h-series',
     name: 'ASE H Series Certification Exam Prep',
     price: '$7,000',
   },
   {
+    id: 'l-series',
     name: 'ASE L Series Certification Exam Prep',
     price: '$7,000',
   },
   {
+    id: 'mil-series',
     name: 'ASE MIL Series Certification Exam Prep',
     price: '$9,000',
   },
   {
+    id: 'p-series',
     name: 'ASE P Series Certification Exam Prep',
     price: '$2,200',
   },
   {
+    id: 's-series',
     name: 'ASE S Series Certification Exam Prep',
     price: '$8,500',
   },
   {
+    id: 'abc-series',
     name: 'ASE A/B/C Certification Exam Prep',
     price: '$18,500',
   },
@@ -91,6 +103,25 @@ const TRACK_PRICES: Record<string, { price: string | null }> = {
   },
 };
 
+// Every course a visitor can enroll in: the 11 priced series plus the
+// T1-T8 diesel track, whose price is still to be confirmed.
+const ENROLLMENT_COURSES = [
+  ...COURSE_PRICING,
+  {
+    id: 't-series',
+    name: 'Medium & Heavy-Duty Diesel Master Track (T1–T8)',
+    price: null as string | null,
+  },
+];
+
+// Featured track cards map onto the enrollment course they price-match.
+const TRACK_TO_COURSE: Record<string, string> = {
+  'master-ase': 'a-series',
+  'hybrid-ev-l3': 'l-series',
+  'diesel-t1-t8': 't-series',
+  'ase-service-consultant': 'c-series',
+};
+
 export function App() {
   const prefersReducedMotion = useReducedMotion();
   // Site view: marketing home page, or the A1–A8 student portal.
@@ -104,9 +135,8 @@ export function App() {
   );
 
   // Enrollment form state
-  const [selectedTrackId, setSelectedTrackId] = useState<string>(
-    CERTIFICATION_TRACKS[0].id
-  );
+  const [selectedCourseId, setSelectedCourseId] =
+    useState<string>('a-series');
   const [fullName, setFullName] = useState<string>('');
   const [email, setEmail] = useState<string>('');
   const [phone, setPhone] = useState<string>('');
@@ -123,17 +153,21 @@ export function App() {
       ? CERTIFICATION_TRACKS
       : CERTIFICATION_TRACKS.filter((t) => t.category === activeFilter);
 
-  const selectedTrack =
-    CERTIFICATION_TRACKS.find((t) => t.id === selectedTrackId) ||
-    CERTIFICATION_TRACKS[0];
+  const selectedCourse =
+    ENROLLMENT_COURSES.find((c) => c.id === selectedCourseId) ||
+    ENROLLMENT_COURSES[0];
 
-  const handleSelectTrackForEnrollment = (trackId: string) => {
-    setSelectedTrackId(trackId);
+  const handleSelectCourseForEnrollment = (courseId: string) => {
+    setSelectedCourseId(courseId);
     setSubmission(null);
     const el = document.getElementById('enroll');
     if (el) {
       el.scrollIntoView({ behavior: 'smooth' });
     }
+  };
+
+  const handleSelectTrackForEnrollment = (trackId: string) => {
+    handleSelectCourseForEnrollment(TRACK_TO_COURSE[trackId] || 'a-series');
   };
 
   const handleEnrollmentSubmit = (e: React.FormEvent) => {
@@ -162,7 +196,8 @@ export function App() {
       fullName: fullName.trim(),
       email: email.trim(),
       phone: phone.trim(),
-      trackTitle: selectedTrack.title,
+      trackTitle: selectedCourse.name,
+      tuition: selectedCourse.price || 'Contact us for pricing',
       experienceLevel,
     });
   };
@@ -553,7 +588,7 @@ export function App() {
                           Contact us for pricing
                         </a>
                       )}
-                      <span className="text-xs font-mono font-semibold text-slate-700">
+                      <span className="block mt-1 text-xs font-mono font-semibold text-slate-700">
                         100% Pass-Rate Guarantee Included
                       </span>
                     </div>
@@ -667,7 +702,7 @@ export function App() {
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6 mt-8">
             {COURSE_PRICING.map((course) => (
               <article
-                key={course.name}
+                key={course.id}
                 className="bg-white border border-slate-200 rounded-xl p-6 flex flex-col justify-between gap-5"
               >
                 <h3 className="font-display text-lg font-bold text-slate-900 leading-snug">
@@ -677,12 +712,15 @@ export function App() {
                   <p className="font-display text-3xl font-bold text-slate-900 tabular-nums">
                     {course.price}
                   </p>
-                  <a
-                    href="#enroll"
-                    className="px-4 py-2 text-xs font-semibold text-white bg-blue-900 rounded-lg hover:bg-blue-800 transition-colors whitespace-nowrap shrink-0"
+                  <button
+                    type="button"
+                    onClick={() =>
+                      handleSelectCourseForEnrollment(course.id)
+                    }
+                    className="px-4 py-2 text-xs font-semibold text-white bg-blue-900 rounded-lg hover:bg-blue-800 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
                   >
                     Enroll
-                  </a>
+                  </button>
                 </div>
               </article>
             ))}
@@ -820,31 +858,26 @@ export function App() {
 
               <div className="bg-white border border-slate-200 rounded-xl p-5 space-y-3">
                 <p className="text-xs font-mono uppercase text-slate-500">
-                  Selected Track Summary
+                  Selected Course Summary
                 </p>
                 <p className="font-display text-xl font-bold text-slate-900">
-                  {selectedTrack.title}
+                  {selectedCourse.name}
                 </p>
                 <div className="text-xs font-mono text-slate-600 flex flex-wrap gap-2 tabular-nums">
-                  <span>{selectedTrack.code}</span>
+                  <span>12 to 16 Weeks</span>
                   <span>·</span>
-                  <span>{selectedTrack.durationRange} Weeks</span>
-                  <span>·</span>
-                  <span>{selectedTrack.passRate} Pass Rate</span>
+                  <span>Tailored class · Custom 1-on-1 tutoring available</span>
                 </div>
                 <div className="pt-3 border-t border-slate-100 flex items-baseline justify-between">
                   <span className="text-xs text-slate-500">Tuition</span>
-                  {TRACK_PRICES[selectedTrack.id]?.price ? (
+                  {selectedCourse.price ? (
                     <span className="font-display text-2xl font-bold text-slate-900 tabular-nums">
-                      {TRACK_PRICES[selectedTrack.id].price}
+                      {selectedCourse.price}
                     </span>
                   ) : (
-                    <a
-                      href="#enroll"
-                      className="text-xs font-semibold text-blue-900 hover:underline underline-offset-4"
-                    >
+                    <span className="text-xs font-semibold text-blue-900">
                       Contact us for pricing
-                    </a>
+                    </span>
                   )}
                 </div>
                 <div className="flex items-baseline justify-between">
@@ -883,10 +916,16 @@ export function App() {
                   <div className="bg-slate-50 border border-slate-200 rounded-lg p-4 grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
                     <div>
                       <span className="text-slate-500 block">
-                        Certification Track
+                        Certification Course
                       </span>
                       <span className="font-semibold text-slate-900">
                         {submission.trackTitle}
+                      </span>
+                    </div>
+                    <div>
+                      <span className="text-slate-500 block">Tuition</span>
+                      <span className="font-semibold text-slate-900">
+                        {submission.tuition}
                       </span>
                     </div>
                     <div>
@@ -1013,20 +1052,18 @@ export function App() {
                       htmlFor="enroll-track"
                       className="block text-xs font-semibold text-slate-700 mb-1.5"
                     >
-                      Certification Program Track
+                      Certification Course
                     </label>
                     <select
                       id="enroll-track"
-                      value={selectedTrackId}
-                      onChange={(e) => setSelectedTrackId(e.target.value)}
+                      value={selectedCourseId}
+                      onChange={(e) => setSelectedCourseId(e.target.value)}
                       className="w-full px-3.5 py-2.5 text-sm bg-white border border-slate-300 rounded-lg text-slate-900 focus:outline-none focus:border-blue-900"
                     >
-                      {CERTIFICATION_TRACKS.map((t) => (
-                        <option key={t.id} value={t.id}>
-                          {t.indexLabel}. {t.title}
-                          {TRACK_PRICES[t.id]?.price
-                            ? ` — ${TRACK_PRICES[t.id].price}`
-                            : ''}
+                      {ENROLLMENT_COURSES.map((c) => (
+                        <option key={c.id} value={c.id}>
+                          {c.name}
+                          {c.price ? ` — ${c.price}` : ' — Contact us for pricing'}
                         </option>
                       ))}
                     </select>
