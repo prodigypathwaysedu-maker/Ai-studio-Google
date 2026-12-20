@@ -1,3 +1,7 @@
+import engineDiagnosticsImage from '../assets/images/course_engine_diagnostics_1793856287946.jpg';
+import electricalHybridImage from '../assets/images/course_electrical_hybrid_1793856288449.jpg';
+import dieselHeavyImage from '../assets/images/course_diesel_heavy_1793856288685.jpg';
+
 export interface SyllabusWeek {
   week: number;
   title: string;
@@ -40,7 +44,7 @@ export const CERTIFICATION_TRACKS: CertificationTrack[] = [
     passRate: '97.2%',
     tuitionFull: 1290,
     tuitionMonthly: 450,
-    imageUrl: '/src/assets/images/course_engine_diagnostics_1793856287946.jpg',
+    imageUrl: engineDiagnosticsImage,
     imageAlt: 'Automotive technician testing engine block with digital multimeter and torque wrench',
     featured: true,
     certificationsCovered: [
@@ -106,7 +110,7 @@ export const CERTIFICATION_TRACKS: CertificationTrack[] = [
     passRate: '96.8%',
     tuitionFull: 1150,
     tuitionMonthly: 395,
-    imageUrl: '/src/assets/images/course_electrical_hybrid_1793856288449.jpg',
+    imageUrl: electricalHybridImage,
     imageAlt: 'High-voltage hybrid and EV powertrain diagnostic bench with oscilloscope and insulated tools',
     certificationsCovered: [
       'L3 Hybrid/EV Specialist',
@@ -167,7 +171,7 @@ export const CERTIFICATION_TRACKS: CertificationTrack[] = [
     passRate: '95.9%',
     tuitionFull: 1390,
     tuitionMonthly: 480,
-    imageUrl: '/src/assets/images/course_diesel_heavy_1793856288685.jpg',
+    imageUrl: dieselHeavyImage,
     imageAlt: 'Heavy-duty commercial diesel engine and turbocharger assembly on industrial stand',
     certificationsCovered: [
       'T2 Diesel Engines',

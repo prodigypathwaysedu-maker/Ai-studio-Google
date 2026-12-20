@@ -11,6 +11,8 @@ import { AnimatedCounter } from './components/AnimatedCounter';
 import { CourseSyllabusModal } from './components/CourseSyllabusModal';
 import { GoogleChatHub } from './components/GoogleChatHub';
 import { StudentPortal } from './components/StudentPortal';
+import { tutoringImage } from './assets/tutoringImage';
+import heroImage from './assets/images/hero_automotive_bay_1793856288574.jpg';
 
 type TrackFilter = 'all' | 'ase-core' | 'hybrid-ev' | 'diesel';
 
@@ -22,6 +24,88 @@ interface EnrollmentSubmission {
   trackTitle: string;
   experienceLevel: string;
 }
+
+// Course pricing mirrors the Prodigy Pathways Whop store
+// (https://whop.com/prodigy-pathways/products/), checked 2026-12-20.
+const WHOP_COURSES = [
+  {
+    name: 'ASE A Series Certification Exam Preparation Course',
+    price: '$9,500',
+    url: 'https://whop.com/prodigy-pathways/products/ase-a-series-certification-exam-preparation-course/',
+  },
+  {
+    name: 'ASE B Series Certification Exam Preparation Course',
+    price: '$3,800',
+    url: 'https://whop.com/prodigy-pathways/products/ase-b-series-certification-exam-preparation-course/',
+  },
+  {
+    name: 'ASE C Series Certification Exam Prep',
+    price: '$3,800',
+    url: 'https://whop.com/prodigy-pathways/products/ase-c-series-certification-exam-prep/',
+  },
+  {
+    name: 'ASE F Series Certification Exam Prep',
+    price: '$3,800',
+    url: 'https://whop.com/prodigy-pathways/products/ase-f-series-certification-exam-prep/',
+  },
+  {
+    name: 'ASE G Series Certification Exam Prep',
+    price: '$3,800',
+    url: 'https://whop.com/prodigy-pathways/products/ase-g-series-certification-exam-prep/',
+  },
+  {
+    name: 'ASE H Series Certification Exam Prep',
+    price: '$7,000',
+    url: 'https://whop.com/prodigy-pathways/products/ase-h-series-certification-exam-prep/',
+  },
+  {
+    name: 'ASE L Series Certification Exam Prep',
+    price: '$7,000',
+    url: 'https://whop.com/prodigy-pathways/products/ase-l-series-certification-exam-prep/',
+  },
+  {
+    name: 'ASE MIL Series Certification Exam Prep',
+    price: '$9,000',
+    url: 'https://whop.com/prodigy-pathways/products/ase-mil-series-certification-exam-prep/',
+  },
+  {
+    name: 'ASE P Series Certification Exam Prep',
+    price: '$2,200',
+    url: 'https://whop.com/prodigy-pathways/products/ase-p-series-certification-exam-prep/',
+  },
+  {
+    name: 'ASE S Series Certification Exam Prep',
+    price: '$8,500',
+    url: 'https://whop.com/prodigy-pathways/products/ase-s-series-certification-exam-prep/',
+  },
+  {
+    name: 'ASE A/B/C Certification Exam Prep',
+    price: '$18,500',
+    url: 'https://whop.com/prodigy-pathways/products/ase-t-series-certification-exam-prep/',
+  },
+];
+
+// Prices for the four tracks featured on this site, matched to Whop.
+// The T1–T8 diesel track has no T Series product on the public Whop
+// store, so it links to the store instead of showing an invented price.
+const TRACK_PRICES: Record<string, { price: string | null; url: string }> = {
+  'master-ase': {
+    price: '$9,500',
+    url: 'https://whop.com/prodigy-pathways/products/ase-a-series-certification-exam-preparation-course/',
+  },
+  'hybrid-ev-l3': {
+    price: '$7,000',
+    url: 'https://whop.com/prodigy-pathways/products/ase-l-series-certification-exam-prep/',
+  },
+  'diesel-t1-t8': {
+    price: null,
+    url: 'https://whop.com/prodigy-pathways/products/',
+  },
+  'ase-service-consultant': {
+    price: '$3,800',
+    url: 'https://whop.com/prodigy-pathways/products/ase-c-series-certification-exam-prep/',
+  },
+};
 
 export function App() {
   const prefersReducedMotion = useReducedMotion();
@@ -130,6 +214,13 @@ export function App() {
               Programs
             </a>
             <a
+              href="#pricing"
+              onClick={() => setView('home')}
+              className="hover:text-slate-900 hover:underline underline-offset-4 transition-colors whitespace-nowrap shrink-0"
+            >
+              Pricing
+            </a>
+            <a
               href="#guarantee"
               onClick={() => setView('home')}
               className="hover:text-slate-900 hover:underline underline-offset-4 transition-colors whitespace-nowrap shrink-0"
@@ -232,7 +323,7 @@ export function App() {
               <div className="relative h-72 sm:h-96 lg:h-full min-h-[320px] w-full rounded-xl overflow-hidden border border-slate-200 bg-slate-900">
                 {!heroImgError ? (
                   <img
-                    src="/src/assets/images/hero_automotive_bay_1793856288574.jpg"
+                    src={heroImage}
                     alt="Prodigy Pathways automotive diagnostic training bay with hydraulic lift and oscilloscope workstation"
                     referrerPolicy="no-referrer"
                     onError={() => setHeroImgError(true)}
@@ -397,6 +488,7 @@ export function App() {
                       <div className="aspect-[16/10] w-full bg-slate-900 overflow-hidden border-b border-slate-200">
                         {!cardImgErrors[track.id] ? (
                           <img
+                            loading="lazy"
                             src={track.imageUrl}
                             alt={track.imageAlt || track.title}
                             referrerPolicy="no-referrer"
@@ -462,6 +554,23 @@ export function App() {
                   {/* Card Footer Actions */}
                   <div className="px-6 py-4 bg-slate-50/70 border-t border-slate-200 flex flex-wrap items-center justify-between gap-4">
                     <div>
+                      {TRACK_PRICES[track.id]?.price ? (
+                        <p className="font-display text-2xl font-bold text-slate-900 tabular-nums">
+                          {TRACK_PRICES[track.id].price}
+                          <span className="ml-2 text-xs font-mono font-semibold text-slate-500">
+                            tuition
+                          </span>
+                        </p>
+                      ) : (
+                        <a
+                          href={TRACK_PRICES[track.id]?.url}
+                          target="_blank"
+                          rel="noreferrer"
+                          className="font-display text-lg font-bold text-blue-900 hover:underline underline-offset-4"
+                        >
+                          See Whop store for pricing
+                        </a>
+                      )}
                       <span className="text-xs font-mono font-semibold text-slate-700">
                         100% Pass-Rate Guarantee Included
                       </span>
@@ -492,7 +601,115 @@ export function App() {
           </div>
         </section>
 
-        {/* Section 3: The 96.4% Pass-Rate Guarantee & Verified Graduate Outcomes */}
+        {/* Section 3: Tailored classes, 1-on-1 tutoring & Whop-matched pricing */}
+        <section
+          id="pricing"
+          className="max-w-6xl mx-auto px-6 py-14 border-t border-slate-200"
+        >
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 items-center">
+            <div className="lg:col-span-6 space-y-4">
+              <p className="text-xs font-mono uppercase tracking-wider text-amber-700 font-semibold">
+                Why Prodigy Pathways Is Different
+              </p>
+              <h2 className="font-display text-3xl sm:text-4xl font-bold text-slate-900">
+                Not a generic video library. A class built around you.
+              </h2>
+              <p className="text-sm sm:text-base text-slate-600 leading-relaxed">
+                Most ASE prep companies sell every student the same recorded
+                course and leave you to figure out the rest alone. Prodigy
+                Pathways is different. Your class is tailored to the
+                certification you&rsquo;re chasing, your experience level, and
+                the areas where you&rsquo;re losing points &mdash; and with
+                custom 1-on-1 tutoring, an instructor works directly with you
+                on the exact topics holding you back, not a generic lecture
+                meant for everyone. As your mock-exam results come in, your
+                study focus adjusts with them, so your time goes where it
+                actually moves your score.
+              </p>
+            </div>
+            <div className="lg:col-span-6">
+              <img
+                loading="lazy"
+                src={tutoringImage}
+                alt="Instructor giving a technician student custom 1-on-1 tutoring at a diagnostic bench in an automotive technology center"
+                className="w-full aspect-[16/10] object-cover rounded-xl border border-slate-200"
+              />
+            </div>
+          </div>
+
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-6 mt-10">
+            <div className="bg-white border border-slate-200 rounded-xl p-6 space-y-2">
+              <h3 className="font-display text-lg font-bold text-slate-900">
+                Tailored classes
+              </h3>
+              <p className="text-sm text-slate-600 leading-relaxed">
+                A study plan shaped around your target certification, your
+                experience, and your weak areas &mdash; not a one-size-fits-all
+                syllabus.
+              </p>
+            </div>
+            <div className="bg-white border border-slate-200 rounded-xl p-6 space-y-2">
+              <h3 className="font-display text-lg font-bold text-slate-900">
+                Custom 1-on-1 tutoring
+              </h3>
+              <p className="text-sm text-slate-600 leading-relaxed">
+                One-on-one time with an instructor on the exact topics
+                holding you back, at your pace, until they click.
+              </p>
+            </div>
+            <div className="bg-white border border-slate-200 rounded-xl p-6 space-y-2">
+              <h3 className="font-display text-lg font-bold text-slate-900">
+                Focus that adjusts
+              </h3>
+              <p className="text-sm text-slate-600 leading-relaxed">
+                Mock-exam results steer what you study next, so every week
+                of your 12 to 16 week course targets the points you still
+                need.
+              </p>
+            </div>
+          </div>
+
+          <div className="mt-14 space-y-2 max-w-2xl">
+            <p className="text-xs font-mono uppercase tracking-wider text-amber-700 font-semibold">
+              Course Pricing
+            </p>
+            <h2 className="font-display text-3xl sm:text-4xl font-bold text-slate-900">
+              Tuition for Every ASE Series
+            </h2>
+            <p className="text-sm sm:text-base text-slate-600">
+              Prices below match our Whop store. Choose your series to view
+              the full course and enroll through Whop.
+            </p>
+          </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6 mt-8">
+            {WHOP_COURSES.map((course) => (
+              <article
+                key={course.url}
+                className="bg-white border border-slate-200 rounded-xl p-6 flex flex-col justify-between gap-5"
+              >
+                <h3 className="font-display text-lg font-bold text-slate-900 leading-snug">
+                  {course.name}
+                </h3>
+                <div className="flex items-end justify-between gap-4">
+                  <p className="font-display text-3xl font-bold text-slate-900 tabular-nums">
+                    {course.price}
+                  </p>
+                  <a
+                    href={course.url}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="px-4 py-2 text-xs font-semibold text-white bg-blue-900 rounded-lg hover:bg-blue-800 transition-colors whitespace-nowrap shrink-0"
+                  >
+                    View on Whop
+                  </a>
+                </div>
+              </article>
+            ))}
+          </div>
+        </section>
+
+        {/* Section 4: The 96.4% Pass-Rate Guarantee & Verified Graduate Outcomes */}
         <section
           id="guarantee"
           className="max-w-6xl mx-auto px-6 py-14 border-t border-slate-200"
@@ -636,6 +853,23 @@ export function App() {
                   <span>{selectedTrack.passRate} Pass Rate</span>
                 </div>
                 <div className="pt-3 border-t border-slate-100 flex items-baseline justify-between">
+                  <span className="text-xs text-slate-500">Tuition</span>
+                  {TRACK_PRICES[selectedTrack.id]?.price ? (
+                    <span className="font-display text-2xl font-bold text-slate-900 tabular-nums">
+                      {TRACK_PRICES[selectedTrack.id].price}
+                    </span>
+                  ) : (
+                    <a
+                      href={TRACK_PRICES[selectedTrack.id]?.url}
+                      target="_blank"
+                      rel="noreferrer"
+                      className="text-xs font-semibold text-blue-900 hover:underline underline-offset-4"
+                    >
+                      See Whop store for pricing
+                    </a>
+                  )}
+                </div>
+                <div className="flex items-baseline justify-between">
                   <span className="text-xs text-slate-500">
                     Guarantee Coverage
                   </span>
@@ -812,6 +1046,9 @@ export function App() {
                       {CERTIFICATION_TRACKS.map((t) => (
                         <option key={t.id} value={t.id}>
                           {t.indexLabel}. {t.title}
+                          {TRACK_PRICES[t.id]?.price
+                            ? ` — ${TRACK_PRICES[t.id].price}`
+                            : ''}
                         </option>
                       ))}
                     </select>
@@ -853,6 +1090,9 @@ export function App() {
           <div className="flex items-center gap-6">
             <a href="#programs" onClick={() => setView('home')} className="hover:text-slate-900">
               Programs
+            </a>
+            <a href="#pricing" onClick={() => setView('home')} className="hover:text-slate-900">
+              Pricing
             </a>
             <a href="#guarantee" onClick={() => setView('home')} className="hover:text-slate-900">
               Pass Guarantee
