@@ -87,6 +87,19 @@
       <input type="text" name="experience-level" />
       <input type="text" name="confirmation-code" />
     </form>
+    <!-- Hidden static form so Netlify detects the student onboarding intake
+         form at deploy time; the portal POSTs to it at first login and
+         Netlify emails each submission to the notification address. -->
+    <form name="student-intake" data-netlify="true" data-netlify-honeypot="bot-field" hidden>
+      <input type="text" name="bot-field" />
+      <input type="text" name="full-name" />
+      <input type="email" name="login-email" />
+      <input type="tel" name="phone" />
+      <input type="text" name="shop-employer" />
+      <input type="text" name="years-experience" />
+      <input type="text" name="course" />
+      <input type="text" name="target-tests" />
+    </form>
     <noscript>
       <main>
         <h1>Prodigy Pathways — Online ASE Certification Prep Courses</h1>

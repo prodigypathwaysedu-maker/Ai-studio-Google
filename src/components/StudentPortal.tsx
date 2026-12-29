@@ -128,6 +128,37 @@ function recordRoster(student: PortalStudent): void {
   }
 }
 
+const INTAKE_COURSES = [
+  'ASE A Series Certification Exam Preparation Course',
+  'ASE B Series Certification Exam Preparation Course',
+  'ASE C Series Certification Exam Prep',
+  'ASE F Series Certification Exam Prep',
+  'ASE G Series Certification Exam Prep',
+  'ASE H Series Certification Exam Prep',
+  'ASE L Series Certification Exam Prep',
+  'ASE MIL Series Certification Exam Prep',
+  'ASE P Series Certification Exam Prep',
+  'ASE S Series Certification Exam Prep',
+  'ASE A/B/C Certification Exam Prep',
+  'Medium & Heavy-Duty Diesel Master Track (T1–T8)',
+];
+
+function loadIntakeDone(email: string): boolean {
+  try {
+    return localStorage.getItem(storageKey(email, 'intake')) === 'done';
+  } catch {
+    return false;
+  }
+}
+
+function saveIntakeDone(email: string): void {
+  try {
+    localStorage.setItem(storageKey(email, 'intake'), 'done');
+  } catch {
+    /* ignore */
+  }
+}
+
 const KIND_LABEL: Record<string, string> = {
   video: 'Video lesson',
   audio: 'Audio lesson',
@@ -172,6 +203,19 @@ export function StudentPortal({ onBack }: { onBack: () => void }) {
   const [authBusy, setAuthBusy] = useState(false);
   const [authNotice, setAuthNotice] = useState<string | null>(null);
 
+  // Onboarding intake form state (shown once, at first login)
+  const [intakeDone, setIntakeDone] = useState<boolean>(() =>
+    student ? loadIntakeDone(student.email) : false
+  );
+  const [intakeName, setIntakeName] = useState(student?.name || '');
+  const [intakePhone, setIntakePhone] = useState('');
+  const [intakeShop, setIntakeShop] = useState('');
+  const [intakeExperience, setIntakeExperience] = useState('2–5 Years Shop Experience');
+  const [intakeCourse, setIntakeCourse] = useState(INTAKE_COURSES[0]);
+  const [intakeTargetTests, setIntakeTargetTests] = useState('');
+  const [intakeError, setIntakeError] = useState<string | null>(null);
+  const [intakeBusy, setIntakeBusy] = useState(false);
+
   useEffect(() => {
     if (student) {
       setCompleted(loadCompleted(student.email));
@@ -194,9 +238,64 @@ export function StudentPortal({ onBack }: { onBack: () => void }) {
 
   function handleSignedIn(next: PortalStudent) {
     setStudent(next);
+    setIntakeDone(loadIntakeDone(next.email));
+    setIntakeName(next.name || '');
     setView('dashboard');
     setAuthError(null);
     setAuthNotice(null);
+  }
+
+  async function handleIntakeSubmit(e: React.FormEvent) {
+    e.preventDefault();
+    if (!student) return;
+    setIntakeError(null);
+    if (intakeName.trim().length < 2) {
+      setIntakeError('Please enter your full name.');
+      return;
+    }
+    if (intakePhone.replace(/\D/g, '').length < 10) {
+      setIntakeError('Please enter a valid 10-digit phone number.');
+      return;
+    }
+    if (!intakeShop.trim()) {
+      setIntakeError('Please enter your shop or employer.');
+      return;
+    }
+    if (!intakeTargetTests.trim()) {
+      setIntakeError('Please tell us which ASE tests you are targeting.');
+      return;
+    }
+    setIntakeBusy(true);
+    try {
+      const body = new URLSearchParams({
+        'form-name': 'student-intake',
+        'bot-field': '',
+        'full-name': intakeName.trim(),
+        'login-email': student.email,
+        phone: intakePhone.trim(),
+        'shop-employer': intakeShop.trim(),
+        'years-experience': intakeExperience,
+        course: intakeCourse,
+        'target-tests': intakeTargetTests.trim(),
+      });
+      const response = await fetch('/', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+        body: body.toString(),
+      });
+      if (!response.ok) {
+        throw new Error(`Intake submission failed: ${response.status}`);
+      }
+    } catch {
+      setIntakeError(
+        'Something went wrong sending your information. Please try again, or email us at adrian@prodigypathways.com.'
+      );
+      setIntakeBusy(false);
+      return;
+    }
+    setIntakeBusy(false);
+    saveIntakeDone(student.email);
+    setIntakeDone(true);
   }
 
   async function handleEmailAuth(e: React.FormEvent) {
@@ -351,6 +450,139 @@ export function StudentPortal({ onBack }: { onBack: () => void }) {
               Continue with Google
             </button>
         </div>
+      </div>
+    );
+  }
+
+  /* ------------------- Onboarding intake (first login) ------------------- */
+  if (!intakeDone) {
+    const inputCls =
+      'w-full px-3.5 py-2.5 text-sm bg-white border border-slate-300 rounded-lg text-slate-900 focus:outline-none focus:border-blue-900';
+    const labelCls = 'block text-xs font-semibold text-slate-700 mb-1.5';
+    return (
+      <div className="max-w-xl mx-auto px-6 py-14">
+        <button
+          type="button"
+          onClick={onBack}
+          className="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-600 hover:text-slate-900 cursor-pointer mb-8"
+        >
+          <ArrowLeft className="w-4 h-4" /> Back to Prodigy Pathways
+        </button>
+        <h1 className="font-display text-3xl font-bold text-slate-900">
+          Welcome to Prodigy Pathways
+        </h1>
+        <p className="text-sm text-slate-600 mt-2 mb-8">
+          Before you start your course, tell us a little about yourself so we
+          can tailor your training. This only takes a minute.
+        </p>
+        <form onSubmit={handleIntakeSubmit} className="space-y-5">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div>
+              <label htmlFor="intake-name" className={labelCls}>Full Name</label>
+              <input
+                id="intake-name"
+                type="text"
+                required
+                value={intakeName}
+                onChange={(e) => setIntakeName(e.target.value)}
+                placeholder="Jordan Alvarez"
+                className={inputCls}
+              />
+            </div>
+            <div>
+              <label htmlFor="intake-phone" className={labelCls}>Phone Number</label>
+              <input
+                id="intake-phone"
+                type="tel"
+                required
+                value={intakePhone}
+                onChange={(e) => setIntakePhone(e.target.value)}
+                placeholder="(555) 234-5678"
+                className={inputCls}
+              />
+            </div>
+          </div>
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div>
+              <label htmlFor="intake-shop" className={labelCls}>Shop / Employer</label>
+              <input
+                id="intake-shop"
+                type="text"
+                required
+                value={intakeShop}
+                onChange={(e) => setIntakeShop(e.target.value)}
+                placeholder="Alvarez Auto Repair"
+                className={inputCls}
+              />
+            </div>
+            <div>
+              <label htmlFor="intake-exp" className={labelCls}>Years of Experience</label>
+              <select
+                id="intake-exp"
+                value={intakeExperience}
+                onChange={(e) => setIntakeExperience(e.target.value)}
+                className={inputCls}
+              >
+                <option value="Apprentice / Entry-Level (< 2 Years)">
+                  Apprentice / Entry-Level (&lt; 2 Years)
+                </option>
+                <option value="2–5 Years Shop Experience">
+                  2–5 Years Shop Experience
+                </option>
+                <option value="5+ Years Senior Technician">
+                  5+ Years Senior Technician
+                </option>
+                <option value="Service Advisor / Shop Manager">
+                  Service Advisor / Shop Manager
+                </option>
+              </select>
+            </div>
+          </div>
+          <div>
+            <label htmlFor="intake-course" className={labelCls}>
+              Course You Are Enrolled In
+            </label>
+            <select
+              id="intake-course"
+              value={intakeCourse}
+              onChange={(e) => setIntakeCourse(e.target.value)}
+              className={inputCls}
+            >
+              {INTAKE_COURSES.map((c) => (
+                <option key={c} value={c}>{c}</option>
+              ))}
+            </select>
+          </div>
+          <div>
+            <label htmlFor="intake-targets" className={labelCls}>
+              Which ASE Tests Are You Targeting?
+            </label>
+            <input
+              id="intake-targets"
+              type="text"
+              required
+              value={intakeTargetTests}
+              onChange={(e) => setIntakeTargetTests(e.target.value)}
+              placeholder="A1, A5, A6"
+              className={inputCls}
+            />
+          </div>
+          {intakeError && (
+            <p
+              role="alert"
+              className="text-xs font-semibold text-red-700 bg-red-50 border border-red-200 rounded-lg px-3.5 py-2.5"
+            >
+              {intakeError}
+            </p>
+          )}
+          <button
+            type="submit"
+            disabled={intakeBusy}
+            className="w-full py-3 px-6 text-sm font-semibold text-white bg-blue-900 rounded-lg hover:bg-blue-800 transition-colors cursor-pointer disabled:opacity-60 disabled:cursor-wait"
+          >
+            {intakeBusy ? 'Sending…' : 'Submit and Enter Student Portal'}
+          </button>
+        </form>
       </div>
     );
   }
