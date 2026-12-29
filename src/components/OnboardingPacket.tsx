@@ -8,6 +8,7 @@
 import React, { useState } from 'react';
 import { ArrowLeft } from 'lucide-react';
 import { LEGAL_DOCUMENTS } from '../data/legalDocs';
+import { saveOnboarding } from '../services/supabase';
 
 export const INTAKE_COURSES = [
   'ASE A Series Certification Exam Preparation Course',
@@ -140,6 +141,25 @@ export function OnboardingPacket({
           ? finalSignature.signedAt
           : signatures[doc.id]?.signedAt || '';
       }
+      void saveOnboarding({
+        full_name: name.trim(),
+        login_email: email.trim(),
+        phone: phone.trim(),
+        shop_employer: shop.trim(),
+        years_experience: experience,
+        course,
+        target_tests: targetTests.trim(),
+        address: address.trim(),
+        date_of_birth: dob || null,
+        terms_of_service_signature: fields['terms-of-service-signature'] || null,
+        terms_of_service_signed_at: fields['terms-of-service-signed-at'] || null,
+        eula_signature: fields['eula-signature'] || null,
+        eula_signed_at: fields['eula-signed-at'] || null,
+        privacy_policy_signature: fields['privacy-policy-signature'] || null,
+        privacy_policy_signed_at: fields['privacy-policy-signed-at'] || null,
+        return_policy_signature: fields['return-policy-signature'] || null,
+        return_policy_signed_at: fields['return-policy-signed-at'] || null,
+      });
       const response = await fetch('/', {
         method: 'POST',
         headers: { 'Content-Type': 'application/x-www-form-urlencoded' },

@@ -55,6 +55,7 @@ import {
   portalSignOut,
   type PortalStudent,
 } from '../services/portalAuth';
+import { loadProgress, saveProgress } from '../services/supabase';
 
 type PortalView = 'dashboard' | 'module' | 'lesson' | 'mocks' | 'instructor';
 
@@ -72,6 +73,7 @@ function loadCompleted(email: string): string[] {
 }
 
 function saveCompleted(email: string, ids: string[]): void {
+  void saveProgress(email, ids, loadMockAttempts(email));
   try {
     localStorage.setItem(storageKey(email, 'progress'), JSON.stringify(ids));
   } catch {
@@ -97,6 +99,7 @@ function loadMockAttempts(email: string): MockAttempt[] {
 }
 
 function saveMockAttempts(email: string, attempts: MockAttempt[]): void {
+  void saveProgress(email, loadCompleted(email), attempts);
   try {
     localStorage.setItem(storageKey(email, 'mocks'), JSON.stringify(attempts));
   } catch {
@@ -200,6 +203,35 @@ export function StudentPortal({ onBack }: { onBack: () => void }) {
       setCompleted(loadCompleted(student.email));
       setMockAttempts(loadMockAttempts(student.email));
       recordRoster(student);
+      // Merge progress saved in Supabase (e.g. from another device).
+      void loadProgress(student.email).then((remote) => {
+        if (!remote) return;
+        const mergedCompleted = Array.from(
+          new Set([...loadCompleted(student.email), ...(remote.completed_lessons || [])])
+        );
+        const localMocks = loadMockAttempts(student.email);
+        const seen = new Set(localMocks.map((a) => `${a.examId}|${a.date}`));
+        const mergedMocks = [
+          ...localMocks,
+          ...((remote.mock_attempts || []) as MockAttempt[]).filter(
+            (a) => a && !seen.has(`${a.examId}|${a.date}`)
+          ),
+        ].slice(0, 30);
+        setCompleted(mergedCompleted);
+        setMockAttempts(mergedMocks);
+        try {
+          localStorage.setItem(
+            storageKey(student.email, 'progress'),
+            JSON.stringify(mergedCompleted)
+          );
+          localStorage.setItem(
+            storageKey(student.email, 'mocks'),
+            JSON.stringify(mergedMocks)
+          );
+        } catch {
+          /* ignore */
+        }
+      });
     }
   }, [student]);
 

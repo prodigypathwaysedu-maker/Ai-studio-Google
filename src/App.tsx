@@ -12,6 +12,7 @@ import { CourseSyllabusModal } from './components/CourseSyllabusModal';
 import { GoogleChatHub } from './components/GoogleChatHub';
 import { StudentPortal } from './components/StudentPortal';
 import { OnboardingPacket } from './components/OnboardingPacket';
+import { saveEnrollment } from './services/supabase';
 import { tutoringImage } from './assets/tutoringImage';
 import heroImage from './assets/images/hero_automotive_bay_1793856288574.jpg';
 
@@ -236,6 +237,15 @@ export function App() {
       trackTitle: selectedCourse.name,
       tuition,
       experienceLevel,
+    });
+    void saveEnrollment({
+      confirmation_code: code,
+      full_name: fullName.trim(),
+      email: email.trim(),
+      phone: phone.trim(),
+      course: selectedCourse.name,
+      tuition,
+      experience_level: experienceLevel,
     });
     // After enrolling, the student completes the onboarding intake form and
     // signs the four agreements before seeing the confirmation.
