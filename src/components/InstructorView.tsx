@@ -105,6 +105,22 @@ export function InstructorView({
   const onboardingByEmail = new Map(
     (data?.onboarding || []).map((o) => [o.login_email.toLowerCase(), o])
   );
+  // Unified roster: anyone who enrolled OR completed onboarding, so students
+  // from before the database existed still show up.
+  const students: Array<{ email: string; enrollment?: Enrollment; onboarding?: Onboarding }> = [];
+  const seenEmails = new Set<string>();
+  for (const e of data?.enrollments || []) {
+    const key = e.email.toLowerCase();
+    if (seenEmails.has(key)) continue;
+    seenEmails.add(key);
+    students.push({ email: e.email, enrollment: e, onboarding: onboardingByEmail.get(key) });
+  }
+  for (const o of data?.onboarding || []) {
+    const key = o.login_email.toLowerCase();
+    if (seenEmails.has(key)) continue;
+    seenEmails.add(key);
+    students.push({ email: o.login_email, onboarding: o });
+  }
 
   return (
     <div className="max-w-6xl mx-auto px-6 py-10">
@@ -183,13 +199,23 @@ export function InstructorView({
           <h2 className="font-display text-2xl font-bold text-slate-900 mt-10 mb-4">
             Enrolled students
           </h2>
-          {data.enrollments.length === 0 ? (
-            <p className="text-sm text-slate-600">No enrollments yet.</p>
+          {students.length === 0 ? (
+            <p className="text-sm text-slate-600">No students yet.</p>
           ) : (
             <div className="bg-white border border-slate-200 rounded-xl overflow-hidden">
-              {data.enrollments.map((e) => {
-                const ob = onboardingByEmail.get(e.email.toLowerCase());
-                const prog = progressByEmail.get(e.email.toLowerCase());
+              {students.map(({ email, enrollment: enr, onboarding: ob }) => {
+                const e = enr || {
+                  id: email,
+                  created_at: ob?.created_at || '',
+                  confirmation_code: null,
+                  full_name: ob?.full_name || email,
+                  email,
+                  phone: ob?.phone || null,
+                  course: ob?.course || null,
+                  tuition: null,
+                  experience_level: ob?.years_experience || null,
+                };
+                const prog = progressByEmail.get(email.toLowerCase());
                 const attempts = prog?.mock_attempts || [];
                 const best =
                   attempts.length > 0
