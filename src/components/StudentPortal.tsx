@@ -45,6 +45,7 @@ import {
   type PortalLesson,
   type QuizQuestion,
 } from '../data/portal';
+import { LEGAL_DOCUMENTS } from '../data/legalDocs';
 import {
   clearLocalSession,
   firebaseCreateAccount,
@@ -217,6 +218,11 @@ export function StudentPortal({ onBack }: { onBack: () => void }) {
   const [intakeDob, setIntakeDob] = useState('');
   const [intakeError, setIntakeError] = useState<string | null>(null);
   const [intakeBusy, setIntakeBusy] = useState(false);
+  // Onboarding packet step: 0 = intake form, 1..4 = legal documents to sign
+  const [packetStep, setPacketStep] = useState(0);
+  const [signatures, setSignatures] = useState<
+    Record<string, { name: string; agreed: boolean; signedAt: string }>
+  >({});
 
   useEffect(() => {
     if (student) {
@@ -275,9 +281,27 @@ export function StudentPortal({ onBack }: { onBack: () => void }) {
       setIntakeError('Please enter your date of birth.');
       return;
     }
+    // Intake is step 1 of the onboarding packet; everything is emailed
+    // together once the legal documents are signed.
+    setPacketStep(1);
+    window.scrollTo({ top: 0 });
+  }
+
+  const SIGNATURE_FIELDS: Record<string, string> = {
+    terms: 'terms-of-service',
+    eula: 'eula',
+    privacy: 'privacy-policy',
+    'return-policy': 'return-policy',
+  };
+
+  async function handlePacketSubmit(
+    finalSignature?: { docId: string; name: string; signedAt: string }
+  ) {
+    if (!student) return;
+    setIntakeError(null);
     setIntakeBusy(true);
     try {
-      const body = new URLSearchParams({
+      const fields: Record<string, string> = {
         'form-name': 'student-intake',
         'bot-field': '',
         'full-name': intakeName.trim(),
@@ -289,14 +313,24 @@ export function StudentPortal({ onBack }: { onBack: () => void }) {
         'target-tests': intakeTargetTests.trim(),
         address: intakeAddress.trim(),
         'date-of-birth': intakeDob,
-      });
+      };
+      for (const doc of LEGAL_DOCUMENTS) {
+        const prefix = SIGNATURE_FIELDS[doc.id];
+        const isFinal = finalSignature?.docId === doc.id;
+        fields[`${prefix}-signature`] = isFinal
+          ? finalSignature.name
+          : signatures[doc.id]?.name || '';
+        fields[`${prefix}-signed-at`] = isFinal
+          ? finalSignature.signedAt
+          : signatures[doc.id]?.signedAt || '';
+      }
       const response = await fetch('/', {
         method: 'POST',
         headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
-        body: body.toString(),
+        body: new URLSearchParams(fields).toString(),
       });
       if (!response.ok) {
-        throw new Error(`Intake submission failed: ${response.status}`);
+        throw new Error(`Packet submission failed: ${response.status}`);
       }
     } catch {
       setIntakeError(
@@ -471,6 +505,109 @@ export function StudentPortal({ onBack }: { onBack: () => void }) {
     const inputCls =
       'w-full px-3.5 py-2.5 text-sm bg-white border border-slate-300 rounded-lg text-slate-900 focus:outline-none focus:border-blue-900';
     const labelCls = 'block text-xs font-semibold text-slate-700 mb-1.5';
+
+    if (packetStep >= 1) {
+      const doc = LEGAL_DOCUMENTS[packetStep - 1];
+      const sig = signatures[doc.id] || { name: '', agreed: false, signedAt: '' };
+      const isLast = packetStep === LEGAL_DOCUMENTS.length;
+      const canContinue = sig.name.trim().length >= 2 && sig.agreed && !intakeBusy;
+      const setSig = (patch: Partial<typeof sig>) =>
+        setSignatures((prev) => ({
+          ...prev,
+          [doc.id]: { ...sig, ...patch },
+        }));
+      return (
+        <div className="max-w-2xl mx-auto px-6 py-14">
+          <p className="text-xs font-mono uppercase tracking-wider text-slate-500 mb-3">
+            Onboarding · Step {packetStep + 1} of {LEGAL_DOCUMENTS.length + 1}
+          </p>
+          <h1 className="font-display text-3xl font-bold text-slate-900">{doc.title}</h1>
+          <p className="text-sm text-slate-600 mt-2 mb-6">
+            Please read the {doc.title} below, then sign electronically at the
+            bottom to continue.
+          </p>
+          <div className="bg-white border border-slate-200 rounded-xl p-6 max-h-[50vh] overflow-y-auto space-y-4">
+            {doc.paragraphs.map((p, i) => (
+              <p key={i} className="text-sm leading-relaxed text-slate-700">{p}</p>
+            ))}
+          </div>
+          <div className="mt-6 space-y-4">
+            <div>
+              <label htmlFor="sig-name" className={labelCls}>
+                Electronic Signature — Type Your Full Legal Name
+              </label>
+              <input
+                id="sig-name"
+                type="text"
+                value={sig.name}
+                onChange={(e) => setSig({ name: e.target.value })}
+                placeholder={intakeName || 'Your full legal name'}
+                className={inputCls}
+              />
+            </div>
+            <label className="flex items-start gap-2.5 text-sm text-slate-700 cursor-pointer">
+              <input
+                type="checkbox"
+                checked={sig.agreed}
+                onChange={(e) => setSig({ agreed: e.target.checked })}
+                className="mt-0.5"
+              />
+              <span>
+                I have read and agree to the {doc.title}. Typing my name above
+                is my electronic signature.
+              </span>
+            </label>
+            {intakeError && (
+              <p
+                role="alert"
+                className="text-xs font-semibold text-red-700 bg-red-50 border border-red-200 rounded-lg px-3.5 py-2.5"
+              >
+                {intakeError}
+              </p>
+            )}
+            <div className="flex gap-3">
+              <button
+                type="button"
+                onClick={() => {
+                  setIntakeError(null);
+                  setPacketStep(packetStep - 1);
+                  window.scrollTo({ top: 0 });
+                }}
+                className="px-4 py-3 text-sm font-semibold text-slate-700 bg-white border border-slate-300 rounded-lg hover:bg-slate-50 cursor-pointer"
+              >
+                Back
+              </button>
+              <button
+                type="button"
+                disabled={!canContinue}
+                onClick={() => {
+                  setSig({ signedAt: new Date().toISOString() });
+                  setIntakeError(null);
+                  if (isLast) {
+                    void handlePacketSubmit({
+                      docId: doc.id,
+                      name: sig.name.trim(),
+                      signedAt: new Date().toISOString(),
+                    });
+                  } else {
+                    setPacketStep(packetStep + 1);
+                    window.scrollTo({ top: 0 });
+                  }
+                }}
+                className="flex-1 py-3 px-6 text-sm font-semibold text-white bg-blue-900 rounded-lg hover:bg-blue-800 transition-colors cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed"
+              >
+                {intakeBusy
+                  ? 'Sending…'
+                  : isLast
+                    ? 'Sign and Submit — Enter Student Portal'
+                    : `Sign and Continue`}
+              </button>
+            </div>
+          </div>
+        </div>
+      );
+    }
+
     return (
       <div className="max-w-xl mx-auto px-6 py-14">
         <button
@@ -480,12 +617,16 @@ export function StudentPortal({ onBack }: { onBack: () => void }) {
         >
           <ArrowLeft className="w-4 h-4" /> Back to Prodigy Pathways
         </button>
+        <p className="text-xs font-mono uppercase tracking-wider text-slate-500 mb-3">
+          Onboarding · Step 1 of {LEGAL_DOCUMENTS.length + 1}
+        </p>
         <h1 className="font-display text-3xl font-bold text-slate-900">
           Welcome to Prodigy Pathways
         </h1>
         <p className="text-sm text-slate-600 mt-2 mb-8">
           Before you start your course, tell us a little about yourself so we
-          can tailor your training. This only takes a minute.
+          can tailor your training, then review and sign our agreements. This
+          only takes a few minutes.
         </p>
         <form onSubmit={handleIntakeSubmit} className="space-y-5">
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
@@ -618,7 +759,7 @@ export function StudentPortal({ onBack }: { onBack: () => void }) {
             disabled={intakeBusy}
             className="w-full py-3 px-6 text-sm font-semibold text-white bg-blue-900 rounded-lg hover:bg-blue-800 transition-colors cursor-pointer disabled:opacity-60 disabled:cursor-wait"
           >
-            {intakeBusy ? 'Sending…' : 'Submit and Enter Student Portal'}
+            Continue to Agreements
           </button>
         </form>
       </div>
