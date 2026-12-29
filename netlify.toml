@@ -1,0 +1,9 @@
+[build]
+  command = "npm run build"
+  publish = "dist"
+
+[build.environment]
+  # firebase-applet-config.json holds the public Firebase web config
+  # (apiKey is a public identifier, not a secret). Omit it from
+  # Netlify's secrets scanning so deploys are not blocked.
+  SECRETS_SCAN_OMIT_PATHS = "firebase-applet-config.json"
