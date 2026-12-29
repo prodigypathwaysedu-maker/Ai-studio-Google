@@ -11,6 +11,7 @@ import { AnimatedCounter } from './components/AnimatedCounter';
 import { CourseSyllabusModal } from './components/CourseSyllabusModal';
 import { GoogleChatHub } from './components/GoogleChatHub';
 import { StudentPortal } from './components/StudentPortal';
+import { OnboardingPacket } from './components/OnboardingPacket';
 import { tutoringImage } from './assets/tutoringImage';
 import heroImage from './assets/images/hero_automotive_bay_1793856288574.jpg';
 
@@ -125,7 +126,7 @@ const TRACK_TO_COURSE: Record<string, string> = {
 export function App() {
   const prefersReducedMotion = useReducedMotion();
   // Site view: marketing home page, or the A1–A8 student portal.
-  const [view, setView] = useState<'home' | 'portal'>('home');
+  const [view, setView] = useState<'home' | 'portal' | 'onboarding'>('home');
   const [activeFilter, setActiveFilter] = useState<TrackFilter>('all');
   const [inspectedTrack, setInspectedTrack] =
     useState<CertificationTrack | null>(null);
@@ -236,6 +237,10 @@ export function App() {
       tuition,
       experienceLevel,
     });
+    // After enrolling, the student completes the onboarding intake form and
+    // signs the four agreements before seeing the confirmation.
+    setView('onboarding');
+    window.scrollTo({ top: 0 });
   };
 
   return (
@@ -327,6 +332,35 @@ export function App() {
 
       {view === 'portal' ? (
         <StudentPortal onBack={() => setView('home')} />
+      ) : view === 'onboarding' && submission ? (
+        <main className="flex-1">
+          <OnboardingPacket
+            initial={{
+              name: submission.fullName,
+              email: submission.email,
+              phone: submission.phone,
+              course: submission.trackTitle,
+              experience: submission.experienceLevel,
+            }}
+            onComplete={() => {
+              try {
+                const key = `pp_portal_intake_${submission.email
+                  .replace(/[^a-z0-9]/gi, '_')
+                  .toLowerCase()}`;
+                localStorage.setItem(key, 'done');
+              } catch {
+                /* ignore */
+              }
+              setView('home');
+              window.scrollTo({ top: 0 });
+              setTimeout(() => {
+                document
+                  .getElementById('enroll')
+                  ?.scrollIntoView({ behavior: 'smooth' });
+              }, 50);
+            }}
+          />
+        </main>
       ) : (
       <main className="flex-1">
         {/* Section 1: Hero Split + Full-Width 4-Column KPI Strip */}

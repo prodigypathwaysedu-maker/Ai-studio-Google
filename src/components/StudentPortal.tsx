@@ -45,7 +45,7 @@ import {
   type PortalLesson,
   type QuizQuestion,
 } from '../data/portal';
-import { LEGAL_DOCUMENTS } from '../data/legalDocs';
+import { OnboardingPacket } from './OnboardingPacket';
 import {
   clearLocalSession,
   firebaseCreateAccount,
@@ -129,20 +129,6 @@ function recordRoster(student: PortalStudent): void {
   }
 }
 
-const INTAKE_COURSES = [
-  'ASE A Series Certification Exam Preparation Course',
-  'ASE B Series Certification Exam Preparation Course',
-  'ASE C Series Certification Exam Prep',
-  'ASE F Series Certification Exam Prep',
-  'ASE G Series Certification Exam Prep',
-  'ASE H Series Certification Exam Prep',
-  'ASE L Series Certification Exam Prep',
-  'ASE MIL Series Certification Exam Prep',
-  'ASE P Series Certification Exam Prep',
-  'ASE S Series Certification Exam Prep',
-  'ASE A/B/C Certification Exam Prep',
-  'Medium & Heavy-Duty Diesel Master Track (T1–T8)',
-];
 
 function loadIntakeDone(email: string): boolean {
   try {
@@ -204,25 +190,10 @@ export function StudentPortal({ onBack }: { onBack: () => void }) {
   const [authBusy, setAuthBusy] = useState(false);
   const [authNotice, setAuthNotice] = useState<string | null>(null);
 
-  // Onboarding intake form state (shown once, at first login)
+  // Onboarding packet shown once, at first login
   const [intakeDone, setIntakeDone] = useState<boolean>(() =>
     student ? loadIntakeDone(student.email) : false
   );
-  const [intakeName, setIntakeName] = useState(student?.name || '');
-  const [intakePhone, setIntakePhone] = useState('');
-  const [intakeShop, setIntakeShop] = useState('');
-  const [intakeExperience, setIntakeExperience] = useState('2–5 Years Shop Experience');
-  const [intakeCourse, setIntakeCourse] = useState(INTAKE_COURSES[0]);
-  const [intakeTargetTests, setIntakeTargetTests] = useState('');
-  const [intakeAddress, setIntakeAddress] = useState('');
-  const [intakeDob, setIntakeDob] = useState('');
-  const [intakeError, setIntakeError] = useState<string | null>(null);
-  const [intakeBusy, setIntakeBusy] = useState(false);
-  // Onboarding packet step: 0 = intake form, 1..4 = legal documents to sign
-  const [packetStep, setPacketStep] = useState(0);
-  const [signatures, setSignatures] = useState<
-    Record<string, { name: string; agreed: boolean; signedAt: string }>
-  >({});
 
   useEffect(() => {
     if (student) {
@@ -247,101 +218,9 @@ export function StudentPortal({ onBack }: { onBack: () => void }) {
   function handleSignedIn(next: PortalStudent) {
     setStudent(next);
     setIntakeDone(loadIntakeDone(next.email));
-    setIntakeName(next.name || '');
     setView('dashboard');
     setAuthError(null);
     setAuthNotice(null);
-  }
-
-  async function handleIntakeSubmit(e: React.FormEvent) {
-    e.preventDefault();
-    if (!student) return;
-    setIntakeError(null);
-    if (intakeName.trim().length < 2) {
-      setIntakeError('Please enter your full name.');
-      return;
-    }
-    if (intakePhone.replace(/\D/g, '').length < 10) {
-      setIntakeError('Please enter a valid 10-digit phone number.');
-      return;
-    }
-    if (!intakeShop.trim()) {
-      setIntakeError('Please enter your shop or employer.');
-      return;
-    }
-    if (!intakeTargetTests.trim()) {
-      setIntakeError('Please tell us which ASE tests you are targeting.');
-      return;
-    }
-    if (!intakeAddress.trim()) {
-      setIntakeError('Please enter your address.');
-      return;
-    }
-    if (!intakeDob) {
-      setIntakeError('Please enter your date of birth.');
-      return;
-    }
-    // Intake is step 1 of the onboarding packet; everything is emailed
-    // together once the legal documents are signed.
-    setPacketStep(1);
-    window.scrollTo({ top: 0 });
-  }
-
-  const SIGNATURE_FIELDS: Record<string, string> = {
-    terms: 'terms-of-service',
-    eula: 'eula',
-    privacy: 'privacy-policy',
-    'return-policy': 'return-policy',
-  };
-
-  async function handlePacketSubmit(
-    finalSignature?: { docId: string; name: string; signedAt: string }
-  ) {
-    if (!student) return;
-    setIntakeError(null);
-    setIntakeBusy(true);
-    try {
-      const fields: Record<string, string> = {
-        'form-name': 'student-intake',
-        'bot-field': '',
-        'full-name': intakeName.trim(),
-        'login-email': student.email,
-        phone: intakePhone.trim(),
-        'shop-employer': intakeShop.trim(),
-        'years-experience': intakeExperience,
-        course: intakeCourse,
-        'target-tests': intakeTargetTests.trim(),
-        address: intakeAddress.trim(),
-        'date-of-birth': intakeDob,
-      };
-      for (const doc of LEGAL_DOCUMENTS) {
-        const prefix = SIGNATURE_FIELDS[doc.id];
-        const isFinal = finalSignature?.docId === doc.id;
-        fields[`${prefix}-signature`] = isFinal
-          ? finalSignature.name
-          : signatures[doc.id]?.name || '';
-        fields[`${prefix}-signed-at`] = isFinal
-          ? finalSignature.signedAt
-          : signatures[doc.id]?.signedAt || '';
-      }
-      const response = await fetch('/', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
-        body: new URLSearchParams(fields).toString(),
-      });
-      if (!response.ok) {
-        throw new Error(`Packet submission failed: ${response.status}`);
-      }
-    } catch {
-      setIntakeError(
-        'Something went wrong sending your information. Please try again, or email us at adrian@prodigypathways.com.'
-      );
-      setIntakeBusy(false);
-      return;
-    }
-    setIntakeBusy(false);
-    saveIntakeDone(student.email);
-    setIntakeDone(true);
   }
 
   async function handleEmailAuth(e: React.FormEvent) {
@@ -500,269 +379,18 @@ export function StudentPortal({ onBack }: { onBack: () => void }) {
     );
   }
 
-  /* ------------------- Onboarding intake (first login) ------------------- */
+  /* ------------------- Onboarding packet (first login) ------------------- */
   if (!intakeDone) {
-    const inputCls =
-      'w-full px-3.5 py-2.5 text-sm bg-white border border-slate-300 rounded-lg text-slate-900 focus:outline-none focus:border-blue-900';
-    const labelCls = 'block text-xs font-semibold text-slate-700 mb-1.5';
-
-    if (packetStep >= 1) {
-      const doc = LEGAL_DOCUMENTS[packetStep - 1];
-      const sig = signatures[doc.id] || { name: '', agreed: false, signedAt: '' };
-      const isLast = packetStep === LEGAL_DOCUMENTS.length;
-      const canContinue = sig.name.trim().length >= 2 && sig.agreed && !intakeBusy;
-      const setSig = (patch: Partial<typeof sig>) =>
-        setSignatures((prev) => ({
-          ...prev,
-          [doc.id]: { ...sig, ...patch },
-        }));
-      return (
-        <div className="max-w-2xl mx-auto px-6 py-14">
-          <p className="text-xs font-mono uppercase tracking-wider text-slate-500 mb-3">
-            Onboarding · Step {packetStep + 1} of {LEGAL_DOCUMENTS.length + 1}
-          </p>
-          <h1 className="font-display text-3xl font-bold text-slate-900">{doc.title}</h1>
-          <p className="text-sm text-slate-600 mt-2 mb-6">
-            Please read the {doc.title} below, then sign electronically at the
-            bottom to continue.
-          </p>
-          <div className="bg-white border border-slate-200 rounded-xl p-6 max-h-[50vh] overflow-y-auto space-y-4">
-            {doc.paragraphs.map((p, i) => (
-              <p key={i} className="text-sm leading-relaxed text-slate-700">{p}</p>
-            ))}
-          </div>
-          <div className="mt-6 space-y-4">
-            <div>
-              <label htmlFor="sig-name" className={labelCls}>
-                Electronic Signature — Type Your Full Legal Name
-              </label>
-              <input
-                id="sig-name"
-                type="text"
-                value={sig.name}
-                onChange={(e) => setSig({ name: e.target.value })}
-                placeholder={intakeName || 'Your full legal name'}
-                className={inputCls}
-              />
-            </div>
-            <label className="flex items-start gap-2.5 text-sm text-slate-700 cursor-pointer">
-              <input
-                type="checkbox"
-                checked={sig.agreed}
-                onChange={(e) => setSig({ agreed: e.target.checked })}
-                className="mt-0.5"
-              />
-              <span>
-                I have read and agree to the {doc.title}. Typing my name above
-                is my electronic signature.
-              </span>
-            </label>
-            {intakeError && (
-              <p
-                role="alert"
-                className="text-xs font-semibold text-red-700 bg-red-50 border border-red-200 rounded-lg px-3.5 py-2.5"
-              >
-                {intakeError}
-              </p>
-            )}
-            <div className="flex gap-3">
-              <button
-                type="button"
-                onClick={() => {
-                  setIntakeError(null);
-                  setPacketStep(packetStep - 1);
-                  window.scrollTo({ top: 0 });
-                }}
-                className="px-4 py-3 text-sm font-semibold text-slate-700 bg-white border border-slate-300 rounded-lg hover:bg-slate-50 cursor-pointer"
-              >
-                Back
-              </button>
-              <button
-                type="button"
-                disabled={!canContinue}
-                onClick={() => {
-                  setSig({ signedAt: new Date().toISOString() });
-                  setIntakeError(null);
-                  if (isLast) {
-                    void handlePacketSubmit({
-                      docId: doc.id,
-                      name: sig.name.trim(),
-                      signedAt: new Date().toISOString(),
-                    });
-                  } else {
-                    setPacketStep(packetStep + 1);
-                    window.scrollTo({ top: 0 });
-                  }
-                }}
-                className="flex-1 py-3 px-6 text-sm font-semibold text-white bg-blue-900 rounded-lg hover:bg-blue-800 transition-colors cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed"
-              >
-                {intakeBusy
-                  ? 'Sending…'
-                  : isLast
-                    ? 'Sign and Submit — Enter Student Portal'
-                    : `Sign and Continue`}
-              </button>
-            </div>
-          </div>
-        </div>
-      );
-    }
-
     return (
-      <div className="max-w-xl mx-auto px-6 py-14">
-        <button
-          type="button"
-          onClick={onBack}
-          className="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-600 hover:text-slate-900 cursor-pointer mb-8"
-        >
-          <ArrowLeft className="w-4 h-4" /> Back to Prodigy Pathways
-        </button>
-        <p className="text-xs font-mono uppercase tracking-wider text-slate-500 mb-3">
-          Onboarding · Step 1 of {LEGAL_DOCUMENTS.length + 1}
-        </p>
-        <h1 className="font-display text-3xl font-bold text-slate-900">
-          Welcome to Prodigy Pathways
-        </h1>
-        <p className="text-sm text-slate-600 mt-2 mb-8">
-          Before you start your course, tell us a little about yourself so we
-          can tailor your training, then review and sign our agreements. This
-          only takes a few minutes.
-        </p>
-        <form onSubmit={handleIntakeSubmit} className="space-y-5">
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-            <div>
-              <label htmlFor="intake-name" className={labelCls}>Full Name</label>
-              <input
-                id="intake-name"
-                type="text"
-                required
-                value={intakeName}
-                onChange={(e) => setIntakeName(e.target.value)}
-                placeholder="Jordan Alvarez"
-                className={inputCls}
-              />
-            </div>
-            <div>
-              <label htmlFor="intake-phone" className={labelCls}>Phone Number</label>
-              <input
-                id="intake-phone"
-                type="tel"
-                required
-                value={intakePhone}
-                onChange={(e) => setIntakePhone(e.target.value)}
-                placeholder="(555) 234-5678"
-                className={inputCls}
-              />
-            </div>
-          </div>
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-            <div>
-              <label htmlFor="intake-shop" className={labelCls}>Shop / Employer</label>
-              <input
-                id="intake-shop"
-                type="text"
-                required
-                value={intakeShop}
-                onChange={(e) => setIntakeShop(e.target.value)}
-                placeholder="Alvarez Auto Repair"
-                className={inputCls}
-              />
-            </div>
-            <div>
-              <label htmlFor="intake-exp" className={labelCls}>Years of Experience</label>
-              <select
-                id="intake-exp"
-                value={intakeExperience}
-                onChange={(e) => setIntakeExperience(e.target.value)}
-                className={inputCls}
-              >
-                <option value="Apprentice / Entry-Level (< 2 Years)">
-                  Apprentice / Entry-Level (&lt; 2 Years)
-                </option>
-                <option value="2–5 Years Shop Experience">
-                  2–5 Years Shop Experience
-                </option>
-                <option value="5+ Years Senior Technician">
-                  5+ Years Senior Technician
-                </option>
-                <option value="Service Advisor / Shop Manager">
-                  Service Advisor / Shop Manager
-                </option>
-              </select>
-            </div>
-          </div>
-          <div>
-            <label htmlFor="intake-course" className={labelCls}>
-              Course You Are Enrolled In
-            </label>
-            <select
-              id="intake-course"
-              value={intakeCourse}
-              onChange={(e) => setIntakeCourse(e.target.value)}
-              className={inputCls}
-            >
-              {INTAKE_COURSES.map((c) => (
-                <option key={c} value={c}>{c}</option>
-              ))}
-            </select>
-          </div>
-          <div>
-            <label htmlFor="intake-targets" className={labelCls}>
-              Which ASE Tests Are You Targeting?
-            </label>
-            <input
-              id="intake-targets"
-              type="text"
-              required
-              value={intakeTargetTests}
-              onChange={(e) => setIntakeTargetTests(e.target.value)}
-              placeholder="A1, A5, A6"
-              className={inputCls}
-            />
-          </div>
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-            <div>
-              <label htmlFor="intake-address" className={labelCls}>Address</label>
-              <input
-                id="intake-address"
-                type="text"
-                required
-                autoComplete="street-address"
-                value={intakeAddress}
-                onChange={(e) => setIntakeAddress(e.target.value)}
-                placeholder="Street, City, State, ZIP"
-                className={inputCls}
-              />
-            </div>
-            <div>
-              <label htmlFor="intake-dob" className={labelCls}>Date of Birth</label>
-              <input
-                id="intake-dob"
-                type="date"
-                required
-                value={intakeDob}
-                onChange={(e) => setIntakeDob(e.target.value)}
-                className={inputCls}
-              />
-            </div>
-          </div>
-          {intakeError && (
-            <p
-              role="alert"
-              className="text-xs font-semibold text-red-700 bg-red-50 border border-red-200 rounded-lg px-3.5 py-2.5"
-            >
-              {intakeError}
-            </p>
-          )}
-          <button
-            type="submit"
-            disabled={intakeBusy}
-            className="w-full py-3 px-6 text-sm font-semibold text-white bg-blue-900 rounded-lg hover:bg-blue-800 transition-colors cursor-pointer disabled:opacity-60 disabled:cursor-wait"
-          >
-            Continue to Agreements
-          </button>
-        </form>
-      </div>
+      <OnboardingPacket
+        initial={{ name: student.name, email: student.email }}
+        onBack={onBack}
+        onComplete={() => {
+          saveIntakeDone(student.email);
+          setIntakeDone(true);
+          window.scrollTo({ top: 0 });
+        }}
+      />
     );
   }
 
