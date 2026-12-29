@@ -1,0 +1,59 @@
+/**
+ * Instructor dashboard data: enrollments, onboarding packets, and student
+ * progress from Supabase. Protected by an instructor passcode.
+ *
+ * Requires Netlify env vars:
+ *   SUPABASE_SERVICE_ROLE_KEY  (Supabase > Project Settings > API Keys)
+ *   INSTRUCTOR_CODE            (a passcode Adrian chooses)
+ */
+const SUPABASE_URL = 'https://yygvyhxeooerxotgdaoo.supabase.co';
+
+async function fetchTable(table, key, query) {
+  const res = await fetch(`${SUPABASE_URL}/rest/v1/${table}?${query}`, {
+    headers: { apikey: key, Authorization: `Bearer ${key}` },
+  });
+  if (!res.ok) throw new Error(`${table}: ${res.status}`);
+  return res.json();
+}
+
+export default async (req) => {
+  if (req.method !== 'POST') {
+    return new Response('Method not allowed', { status: 405 });
+  }
+  const serviceKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
+  const instructorCode = process.env.INSTRUCTOR_CODE;
+  if (!serviceKey || !instructorCode) {
+    return new Response(
+      JSON.stringify({ error: 'Instructor dashboard not configured yet' }),
+      { status: 500, headers: { 'Content-Type': 'application/json' } }
+    );
+  }
+  let body;
+  try {
+    body = await req.json();
+  } catch {
+    return new Response('Bad request', { status: 400 });
+  }
+  if (!body || body.code !== instructorCode) {
+    return new Response(JSON.stringify({ error: 'Wrong instructor code' }), {
+      status: 401,
+      headers: { 'Content-Type': 'application/json' },
+    });
+  }
+  try {
+    const [enrollments, onboarding, progress] = await Promise.all([
+      fetchTable('enrollments', serviceKey, 'select=*&order=created_at.desc&limit=500'),
+      fetchTable('student_onboarding', serviceKey, 'select=*&order=created_at.desc&limit=500'),
+      fetchTable('student_progress', serviceKey, 'select=*&order=updated_at.desc&limit=500'),
+    ]);
+    return new Response(JSON.stringify({ enrollments, onboarding, progress }), {
+      status: 200,
+      headers: { 'Content-Type': 'application/json' },
+    });
+  } catch (err) {
+    return new Response(JSON.stringify({ error: String(err) }), {
+      status: 502,
+      headers: { 'Content-Type': 'application/json' },
+    });
+  }
+};

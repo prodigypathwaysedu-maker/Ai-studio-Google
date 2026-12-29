@@ -46,6 +46,7 @@ import {
   type QuizQuestion,
 } from '../data/portal';
 import { OnboardingPacket } from './OnboardingPacket';
+import { InstructorView } from './InstructorView';
 import {
   clearLocalSession,
   firebaseCreateAccount,
@@ -883,58 +884,11 @@ export function StudentPortal({ onBack }: { onBack: () => void }) {
 
   /* ------------------------- Instructor ------------------------- */
   if (view === 'instructor') {
-    const roster = loadRoster();
     return (
-      <div className="max-w-6xl mx-auto px-6 py-10">
-        <button type="button" onClick={() => setView('dashboard')} className="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-600 hover:text-slate-900 cursor-pointer mb-4">
-          <ChevronLeft className="w-4 h-4" /> Back to dashboard
-        </button>
-        <h1 className="font-display text-3xl sm:text-4xl font-bold text-slate-900">Instructor View</h1>
-        <p className="text-sm text-slate-600 mt-2 max-w-2xl">
-          Enrolled students on this device, and the media files still missing from the portal. The roster only shows students who have signed in on this device — a shared roster needs a backend (Supabase) before the portal goes live.
-        </p>
-
-        <h2 className="font-display text-2xl font-bold text-slate-900 mt-10 mb-4">Enrolled students (this device)</h2>
-        {roster.length === 0 ? (
-          <p className="text-sm text-slate-600">No students have signed in on this device yet.</p>
-        ) : (
-          <div className="bg-white border border-slate-200 rounded-xl overflow-hidden">
-            {roster.map((r) => {
-              const done = loadCompleted(r.email);
-              const attempts = loadMockAttempts(r.email);
-              const best = attempts.length > 0 ? Math.max(...attempts.map((a) => Math.round((a.score / a.total) * 100))) : null;
-              return (
-                <div key={r.email} className="flex flex-wrap items-center justify-between gap-3 px-5 py-4 border-b border-slate-100 last:border-b-0">
-                  <div>
-                    <p className="text-sm font-semibold text-slate-900">{r.name}</p>
-                    <p className="text-xs text-slate-500">{r.email} · last seen {new Date(r.lastSeen).toLocaleDateString()}</p>
-                  </div>
-                  <p className="text-xs font-mono text-slate-600 tabular-nums">
-                    {done.length}/{ALL_LESSONS.length} lessons · {attempts.length} mock attempt{attempts.length === 1 ? '' : 's'}{best !== null ? ` · best ${best}%` : ''}
-                  </p>
-                </div>
-              );
-            })}
-          </div>
-        )}
-
-        <h2 className="font-display text-2xl font-bold text-slate-900 mt-10 mb-4">Media files still missing</h2>
-        <div className="space-y-3">
-          {[
-            { name: 'Video Overview — “Anatomy of the Engine Block” (8:20)', detail: 'Download the video file from the Studio output in the notebook “Automotive Diagnostic and Repair Mastery”. This replaces the study notes in the A1 video lesson with the real video.' },
-            { name: 'Audio Overview — “Diagnosing Interconnected Vehicle Network Faults” (21:03)', detail: 'Download the audio file from the Studio output. This is the A6 audio lesson.' },
-            { name: 'Finished 15-slide deck — export as PDF', detail: 'Export the deck as PDF from the Studio output. The outline is already in the portal as the A8 review lesson; the file makes it playable.' },
-          ].map((item) => (
-            <div key={item.name} className="bg-white border border-slate-200 rounded-xl p-5">
-              <p className="text-sm font-semibold text-slate-900">{item.name}</p>
-              <p className="text-sm text-slate-600 mt-1">{item.detail}</p>
-            </div>
-          ))}
-        </div>
-        <p className="text-xs text-slate-500 mt-4">
-          Instructors can preview an exported file from inside a video, audio or slide lesson (the file plays on this device only). Permanent uploads need file storage — Supabase Storage is the next step.
-        </p>
-      </div>
+      <InstructorView
+        totalLessons={ALL_LESSONS.length}
+        onBack={() => setView('dashboard')}
+      />
     );
   }
 
