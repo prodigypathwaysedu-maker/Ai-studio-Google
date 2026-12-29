@@ -213,6 +213,8 @@ export function StudentPortal({ onBack }: { onBack: () => void }) {
   const [intakeExperience, setIntakeExperience] = useState('2–5 Years Shop Experience');
   const [intakeCourse, setIntakeCourse] = useState(INTAKE_COURSES[0]);
   const [intakeTargetTests, setIntakeTargetTests] = useState('');
+  const [intakeAddress, setIntakeAddress] = useState('');
+  const [intakeDob, setIntakeDob] = useState('');
   const [intakeError, setIntakeError] = useState<string | null>(null);
   const [intakeBusy, setIntakeBusy] = useState(false);
 
@@ -265,6 +267,14 @@ export function StudentPortal({ onBack }: { onBack: () => void }) {
       setIntakeError('Please tell us which ASE tests you are targeting.');
       return;
     }
+    if (!intakeAddress.trim()) {
+      setIntakeError('Please enter your address.');
+      return;
+    }
+    if (!intakeDob) {
+      setIntakeError('Please enter your date of birth.');
+      return;
+    }
     setIntakeBusy(true);
     try {
       const body = new URLSearchParams({
@@ -277,6 +287,8 @@ export function StudentPortal({ onBack }: { onBack: () => void }) {
         'years-experience': intakeExperience,
         course: intakeCourse,
         'target-tests': intakeTargetTests.trim(),
+        address: intakeAddress.trim(),
+        'date-of-birth': intakeDob,
       });
       const response = await fetch('/', {
         method: 'POST',
@@ -566,6 +578,32 @@ export function StudentPortal({ onBack }: { onBack: () => void }) {
               placeholder="A1, A5, A6"
               className={inputCls}
             />
+          </div>
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div>
+              <label htmlFor="intake-address" className={labelCls}>Address</label>
+              <input
+                id="intake-address"
+                type="text"
+                required
+                autoComplete="street-address"
+                value={intakeAddress}
+                onChange={(e) => setIntakeAddress(e.target.value)}
+                placeholder="Street, City, State, ZIP"
+                className={inputCls}
+              />
+            </div>
+            <div>
+              <label htmlFor="intake-dob" className={labelCls}>Date of Birth</label>
+              <input
+                id="intake-dob"
+                type="date"
+                required
+                value={intakeDob}
+                onChange={(e) => setIntakeDob(e.target.value)}
+                className={inputCls}
+              />
+            </div>
           </div>
           {intakeError && (
             <p
