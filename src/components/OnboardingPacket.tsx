@@ -160,6 +160,25 @@ export function OnboardingPacket({
         return_policy_signature: fields['return-policy-signature'] || null,
         return_policy_signed_at: fields['return-policy-signed-at'] || null,
       });
+      // Email Adrian a signed PDF of each agreement (best-effort).
+      void fetch('/.netlify/functions/send-signed-pdfs', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          studentName: name.trim(),
+          studentEmail: email.trim(),
+          course,
+          signatures: Object.fromEntries(
+            LEGAL_DOCUMENTS.map((d) => [
+              d.id,
+              {
+                name: fields[`${SIGNATURE_FIELDS[d.id]}-signature`],
+                signedAt: fields[`${SIGNATURE_FIELDS[d.id]}-signed-at`],
+              },
+            ])
+          ),
+        }),
+      }).catch(() => {});
       const response = await fetch('/', {
         method: 'POST',
         headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
