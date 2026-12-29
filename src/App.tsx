@@ -170,7 +170,9 @@ export function App() {
     handleSelectCourseForEnrollment(TRACK_TO_COURSE[trackId] || 'a-series');
   };
 
-  const handleEnrollmentSubmit = (e: React.FormEvent) => {
+  const [isSubmitting, setIsSubmitting] = useState<boolean>(false);
+
+  const handleEnrollmentSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setFormError(null);
 
@@ -190,6 +192,40 @@ export function App() {
     }
 
     const code = `MC-${Math.floor(100000 + Math.random() * 900000)}`;
+    const tuition = selectedCourse.price || 'Contact us for pricing';
+
+    // Send the submission to Netlify Forms (the hidden static form in
+    // index.html), which emails it to Prodigy Pathways. Only show the
+    // confirmation screen once the submission has actually been received.
+    setIsSubmitting(true);
+    try {
+      const body = new URLSearchParams({
+        'form-name': 'enrollment',
+        'bot-field': '',
+        'full-name': fullName.trim(),
+        email: email.trim(),
+        phone: phone.trim(),
+        course: selectedCourse.name,
+        tuition,
+        'experience-level': experienceLevel,
+        'confirmation-code': code,
+      });
+      const response = await fetch('/', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+        body: body.toString(),
+      });
+      if (!response.ok) {
+        throw new Error(`Form submission failed: ${response.status}`);
+      }
+    } catch {
+      setFormError(
+        'Something went wrong sending your enrollment. Please try again, or email us at adrian@prodigypathways.com.'
+      );
+      setIsSubmitting(false);
+      return;
+    }
+    setIsSubmitting(false);
 
     setSubmission({
       confirmationCode: code,
@@ -197,7 +233,7 @@ export function App() {
       email: email.trim(),
       phone: phone.trim(),
       trackTitle: selectedCourse.name,
-      tuition: selectedCourse.price || 'Contact us for pricing',
+      tuition,
       experienceLevel,
     });
   };
@@ -1080,9 +1116,12 @@ export function App() {
 
                   <button
                     type="submit"
-                    className="w-full py-3 px-6 text-sm font-semibold text-white bg-blue-900 rounded-lg hover:bg-blue-800 transition-colors cursor-pointer"
+                    disabled={isSubmitting}
+                    className="w-full py-3 px-6 text-sm font-semibold text-white bg-blue-900 rounded-lg hover:bg-blue-800 transition-colors cursor-pointer disabled:opacity-60 disabled:cursor-wait"
                   >
-                    Complete Enrollment &amp; Activate Pass Guarantee
+                    {isSubmitting
+                      ? 'Sending…'
+                      : 'Complete Enrollment & Activate Pass Guarantee'}
                   </button>
                 </form>
               )}

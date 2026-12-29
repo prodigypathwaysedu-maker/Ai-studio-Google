@@ -74,6 +74,19 @@
   </head>
   <body class="bg-[#F8F9FA] text-slate-900 antialiased selection:bg-amber-200 selection:text-slate-900">
     <div id="root"></div>
+    <!-- Hidden static form so Netlify detects the enrollment form at deploy
+         time; the React form POSTs to it and Netlify emails each submission
+         to the notification address set in the Netlify dashboard. -->
+    <form name="enrollment" data-netlify="true" data-netlify-honeypot="bot-field" hidden>
+      <input type="text" name="bot-field" />
+      <input type="text" name="full-name" />
+      <input type="email" name="email" />
+      <input type="tel" name="phone" />
+      <input type="text" name="course" />
+      <input type="text" name="tuition" />
+      <input type="text" name="experience-level" />
+      <input type="text" name="confirmation-code" />
+    </form>
     <noscript>
       <main>
         <h1>Prodigy Pathways — Online ASE Certification Prep Courses</h1>
