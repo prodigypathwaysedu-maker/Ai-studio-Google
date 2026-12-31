@@ -40,14 +40,46 @@ export default async (req) => {
       headers: { 'Content-Type': 'application/json' },
     });
   }
+  // Update a student's category: status, assigned tutor, tags
+  if (body.action === 'update_meta') {
+    const email = String(body.email || '').trim().toLowerCase();
+    if (!email) {
+      return new Response(JSON.stringify({ error: 'Missing email' }), {
+        status: 400, headers: { 'Content-Type': 'application/json' },
+      });
+    }
+    const row = {
+      email,
+      status: body.status || null,
+      assigned_tutor: body.assigned_tutor || null,
+      tags: body.tags || null,
+      updated_at: new Date().toISOString(),
+    };
+    const res = await fetch(`${SUPABASE_URL}/rest/v1/student_meta?on_conflict=email`, {
+      method: 'POST',
+      headers: {
+        apikey: serviceKey,
+        Authorization: `Bearer ${serviceKey}`,
+        'Content-Type': 'application/json',
+        Prefer: 'return=representation,resolution=merge-duplicates',
+      },
+      body: JSON.stringify(row),
+    });
+    const json = await res.json().catch(() => ({}));
+    return new Response(JSON.stringify(res.ok ? { meta: json[0] } : { error: 'Could not save category' }), {
+      status: res.ok ? 200 : 502,
+      headers: { 'Content-Type': 'application/json' },
+    });
+  }
   try {
-    const [enrollments, onboarding, progress, bookings] = await Promise.all([
+    const [enrollments, onboarding, progress, bookings, meta] = await Promise.all([
       fetchTable('enrollments', serviceKey, 'select=*&order=created_at.desc&limit=500'),
       fetchTable('student_onboarding', serviceKey, 'select=*&order=created_at.desc&limit=500'),
       fetchTable('student_progress', serviceKey, 'select=*&order=updated_at.desc&limit=500'),
       fetchTable('tutor_bookings', serviceKey, 'select=*&order=starts_at.asc&limit=500').catch(() => []),
+      fetchTable('student_meta', serviceKey, 'select=*&limit=500').catch(() => []),
     ]);
-    return new Response(JSON.stringify({ enrollments, onboarding, progress, bookings }), {
+    return new Response(JSON.stringify({ enrollments, onboarding, progress, bookings, meta }), {
       status: 200,
       headers: { 'Content-Type': 'application/json' },
     });

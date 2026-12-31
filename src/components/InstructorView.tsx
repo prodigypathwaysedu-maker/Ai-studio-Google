@@ -53,12 +53,23 @@ interface TutorBookingRow {
   status: string;
 }
 
+interface StudentMeta {
+  email: string;
+  status: string | null;
+  assigned_tutor: string | null;
+  tags: string | null;
+}
+
 interface InstructorData {
   enrollments: Enrollment[];
   onboarding: Onboarding[];
   progress: Progress[];
   bookings?: TutorBookingRow[];
+  meta?: StudentMeta[];
 }
+
+const STATUSES = ['New', 'Onboarding Done', 'Active', 'Completed', 'Paused'];
+const TUTOR_NAMES = ['Adrian Linton', 'Andrew Schraeder', 'Michael Poiresta', 'Kirk Lindell'];
 
 const CODE_KEY = 'pp_instructor_code';
 
@@ -80,6 +91,8 @@ export function InstructorView({
   const [data, setData] = useState<InstructorData | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const [filter, setFilter] = useState('all');
+  const [tagDrafts, setTagDrafts] = useState<Record<string, string>>({});
 
   async function load(withCode: string) {
     setBusy(true);
@@ -134,6 +147,63 @@ export function InstructorView({
     seenEmails.add(key);
     students.push({ email: o.login_email, onboarding: o });
   }
+
+  const metaByEmail = new Map((data?.meta || []).map((m) => [m.email.toLowerCase(), m]));
+
+  async function saveMeta(email: string, patch: Partial<StudentMeta>) {
+    const current = metaByEmail.get(email.toLowerCase());
+    const next: StudentMeta = {
+      email: email.toLowerCase(),
+      status: current?.status || null,
+      assigned_tutor: current?.assigned_tutor || null,
+      tags: current?.tags || null,
+      ...patch,
+    };
+    // Optimistic update
+    setData((d) =>
+      d
+        ? {
+            ...d,
+            meta: [...(d.meta || []).filter((m) => m.email.toLowerCase() !== next.email), next],
+          }
+        : d
+    );
+    try {
+      await fetch('/.netlify/functions/instructor-data', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ code, action: 'update_meta', ...next }),
+      });
+    } catch {
+      /* refresh will reconcile */
+    }
+  }
+
+  const courseOf = (st: (typeof students)[number]) =>
+    st.enrollment?.course || st.onboarding?.course || 'No course';
+  const courses = Array.from(new Set(students.map(courseOf))).sort();
+  const allTags = Array.from(
+    new Set(
+      (data?.meta || []).flatMap((m) =>
+        (m.tags || '').split(',').map((t) => t.trim()).filter(Boolean)
+      )
+    )
+  ).sort();
+
+  const visibleStudents = students.filter((st) => {
+    if (filter === 'all') return true;
+    const meta = metaByEmail.get(st.email.toLowerCase());
+    if (filter.startsWith('course:')) return courseOf(st) === filter.slice(7);
+    if (filter.startsWith('status:')) return (meta?.status || 'New') === filter.slice(7);
+    if (filter.startsWith('tutor:')) return meta?.assigned_tutor === filter.slice(6);
+    if (filter.startsWith('tag:')) {
+      return (meta?.tags || '')
+        .split(',')
+        .map((t) => t.trim())
+        .includes(filter.slice(4));
+    }
+    return true;
+  });
 
   return (
     <div className="max-w-6xl mx-auto px-6 py-10">
@@ -209,14 +279,46 @@ export function InstructorView({
             ))}
           </div>
 
-          <h2 className="font-display text-2xl font-bold text-slate-900 mt-10 mb-4">
-            Enrolled students
-          </h2>
-          {students.length === 0 ? (
+          <div className="flex flex-wrap items-center justify-between gap-3 mt-10 mb-4">
+            <h2 className="font-display text-2xl font-bold text-slate-900">
+              Enrolled students ({visibleStudents.length})
+            </h2>
+            <select
+              aria-label="Filter students by category"
+              value={filter}
+              onChange={(e) => setFilter(e.target.value)}
+              className="px-3.5 py-2.5 text-sm bg-white border border-slate-300 rounded-lg text-slate-900 focus:outline-none focus:border-blue-900"
+            >
+              <option value="all">All students</option>
+              <optgroup label="By course / track">
+                {courses.map((c) => (
+                  <option key={c} value={`course:${c}`}>{c}</option>
+                ))}
+              </optgroup>
+              <optgroup label="By status">
+                {STATUSES.map((st) => (
+                  <option key={st} value={`status:${st}`}>{st}</option>
+                ))}
+              </optgroup>
+              <optgroup label="By assigned tutor">
+                {TUTOR_NAMES.map((t) => (
+                  <option key={t} value={`tutor:${t}`}>{t}</option>
+                ))}
+              </optgroup>
+              {allTags.length > 0 && (
+                <optgroup label="By tag">
+                  {allTags.map((t) => (
+                    <option key={t} value={`tag:${t}`}>{t}</option>
+                  ))}
+                </optgroup>
+              )}
+            </select>
+          </div>
+          {visibleStudents.length === 0 ? (
             <p className="text-sm text-slate-600">No students yet.</p>
           ) : (
             <div className="bg-white border border-slate-200 rounded-xl overflow-hidden">
-              {students.map(({ email, enrollment: enr, onboarding: ob }) => {
+              {visibleStudents.map(({ email, enrollment: enr, onboarding: ob }) => {
                 const e = enr || {
                   id: email,
                   created_at: ob?.created_at || '',
@@ -273,6 +375,48 @@ export function InstructorView({
                       {attempts.length} mock attempt{attempts.length === 1 ? '' : 's'}
                       {best !== null ? ` · best ${best}%` : ''}
                     </p>
+                    {(() => {
+                      const meta = metaByEmail.get(email.toLowerCase());
+                      const selectCls =
+                        'px-2.5 py-1.5 text-xs bg-white border border-slate-300 rounded-lg text-slate-900 focus:outline-none focus:border-blue-900';
+                      return (
+                        <div className="flex flex-wrap gap-2 mt-3">
+                          <select
+                            aria-label={`Status for ${e.full_name}`}
+                            className={selectCls}
+                            value={meta?.status || 'New'}
+                            onChange={(ev) => void saveMeta(email, { status: ev.target.value })}
+                          >
+                            {STATUSES.map((st) => (
+                              <option key={st} value={st}>{st}</option>
+                            ))}
+                          </select>
+                          <select
+                            aria-label={`Assigned tutor for ${e.full_name}`}
+                            className={selectCls}
+                            value={meta?.assigned_tutor || ''}
+                            onChange={(ev) =>
+                              void saveMeta(email, { assigned_tutor: ev.target.value || null })
+                            }
+                          >
+                            <option value="">No tutor assigned</option>
+                            {TUTOR_NAMES.map((t) => (
+                              <option key={t} value={t}>{t}</option>
+                            ))}
+                          </select>
+                          <input
+                            aria-label={`Tags for ${e.full_name}`}
+                            className={`${selectCls} w-44`}
+                            placeholder="Tags (comma separated)"
+                            value={tagDrafts[email] ?? meta?.tags ?? ''}
+                            onChange={(ev) =>
+                              setTagDrafts((d) => ({ ...d, [email]: ev.target.value }))
+                            }
+                            onBlur={(ev) => void saveMeta(email, { tags: ev.target.value.trim() || null })}
+                          />
+                        </div>
+                      );
+                    })()}
                   </div>
                 );
               })}
