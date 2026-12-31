@@ -41,10 +41,23 @@ interface Progress {
   updated_at: string;
 }
 
+interface TutorBookingRow {
+  id: string;
+  student_name: string;
+  student_email: string;
+  tutor_name: string;
+  session_type: string;
+  duration_minutes: number;
+  starts_at: string;
+  topic: string | null;
+  status: string;
+}
+
 interface InstructorData {
   enrollments: Enrollment[];
   onboarding: Onboarding[];
   progress: Progress[];
+  bookings?: TutorBookingRow[];
 }
 
 const CODE_KEY = 'pp_instructor_code';
@@ -263,6 +276,41 @@ export function InstructorView({
                   </div>
                 );
               })}
+            </div>
+          )}
+
+          <h2 className="font-display text-2xl font-bold text-slate-900 mt-10 mb-4">
+            Tutor bookings
+          </h2>
+          {(data.bookings || []).filter((b) => b.status === 'booked').length === 0 ? (
+            <p className="text-sm text-slate-600">No tutor sessions booked yet.</p>
+          ) : (
+            <div className="bg-white border border-slate-200 rounded-xl overflow-hidden">
+              {(data.bookings || [])
+                .filter((b) => b.status === 'booked')
+                .map((b) => (
+                  <div key={b.id} className="px-5 py-4 border-b border-slate-100 last:border-b-0">
+                    <div className="flex flex-wrap items-center justify-between gap-3">
+                      <p className="text-sm font-semibold text-slate-900">
+                        {b.student_name} with {b.tutor_name}
+                      </p>
+                      <span className="text-xs font-semibold px-2.5 py-1 rounded-full bg-blue-50 text-blue-800 border border-blue-200">
+                        {b.session_type === 'initial_phone'
+                          ? 'Initial Phone Call — Onboarding & Assessment'
+                          : 'Video Tutoring Session'}
+                      </span>
+                    </div>
+                    <p className="text-xs text-slate-500 mt-1">
+                      {new Date(b.starts_at).toLocaleString('en-US', {
+                        timeZone: 'America/New_York',
+                        dateStyle: 'full',
+                        timeStyle: 'short',
+                      })}{' '}
+                      ET · {b.duration_minutes} minutes · {b.student_email}
+                      {b.topic ? ` · ${b.topic}` : ''}
+                    </p>
+                  </div>
+                ))}
             </div>
           )}
 

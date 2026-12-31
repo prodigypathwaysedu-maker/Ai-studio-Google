@@ -41,12 +41,13 @@ export default async (req) => {
     });
   }
   try {
-    const [enrollments, onboarding, progress] = await Promise.all([
+    const [enrollments, onboarding, progress, bookings] = await Promise.all([
       fetchTable('enrollments', serviceKey, 'select=*&order=created_at.desc&limit=500'),
       fetchTable('student_onboarding', serviceKey, 'select=*&order=created_at.desc&limit=500'),
       fetchTable('student_progress', serviceKey, 'select=*&order=updated_at.desc&limit=500'),
+      fetchTable('tutor_bookings', serviceKey, 'select=*&order=starts_at.asc&limit=500').catch(() => []),
     ]);
-    return new Response(JSON.stringify({ enrollments, onboarding, progress }), {
+    return new Response(JSON.stringify({ enrollments, onboarding, progress, bookings }), {
       status: 200,
       headers: { 'Content-Type': 'application/json' },
     });

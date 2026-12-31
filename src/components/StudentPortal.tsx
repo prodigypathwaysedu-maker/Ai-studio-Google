@@ -47,6 +47,7 @@ import {
 } from '../data/portal';
 import { OnboardingPacket } from './OnboardingPacket';
 import { InstructorView } from './InstructorView';
+import { TutorBooking } from './TutorBooking';
 import {
   clearLocalSession,
   firebaseCreateAccount,
@@ -58,7 +59,7 @@ import {
 } from '../services/portalAuth';
 import { loadProgress, saveProgress } from '../services/supabase';
 
-type PortalView = 'dashboard' | 'module' | 'lesson' | 'mocks' | 'instructor';
+type PortalView = 'dashboard' | 'module' | 'lesson' | 'mocks' | 'instructor' | 'booking';
 
 function storageKey(email: string, suffix: string): string {
   return `pp_portal_${suffix}_${email.replace(/[^a-z0-9]/gi, '_').toLowerCase()}`;
@@ -444,6 +445,9 @@ export function StudentPortal({ onBack }: { onBack: () => void }) {
           <div className="flex gap-2">
             <button type="button" onClick={() => setView('mocks')} className="px-4 py-2 text-xs font-semibold text-white bg-blue-900 rounded-lg hover:bg-blue-800 cursor-pointer inline-flex items-center gap-1.5">
               <Timer className="w-4 h-4" /> Mock Exams
+            </button>
+            <button type="button" onClick={() => setView('booking')} className="px-4 py-2 text-xs font-semibold text-slate-800 bg-white border border-slate-300 rounded-lg hover:bg-slate-50 cursor-pointer inline-flex items-center gap-1.5">
+              <Timer className="w-4 h-4" /> Book a Tutor
             </button>
             <button type="button" onClick={() => setView('instructor')} className="px-4 py-2 text-xs font-semibold text-slate-800 bg-white border border-slate-300 rounded-lg hover:bg-slate-50 cursor-pointer inline-flex items-center gap-1.5">
               <User className="w-4 h-4" /> Instructor
@@ -877,6 +881,17 @@ export function StudentPortal({ onBack }: { onBack: () => void }) {
         student={student}
         attempts={mockAttempts}
         onRecord={recordMockAttempt}
+        onBack={() => setView('dashboard')}
+      />
+    );
+  }
+
+  /* ------------------------- Tutor booking ------------------------- */
+  if (view === 'booking') {
+    return (
+      <TutorBooking
+        studentName={student.name}
+        studentEmail={student.email}
         onBack={() => setView('dashboard')}
       />
     );
