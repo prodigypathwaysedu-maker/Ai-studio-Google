@@ -256,29 +256,6 @@ export function InstructorView({
 
       {data && (
         <>
-          <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 mt-8">
-            {[
-              { label: 'Enrollments', value: data.enrollments.length },
-              { label: 'Onboarding packets', value: data.onboarding.length },
-              { label: 'Students with progress', value: data.progress.length },
-              {
-                label: 'Signed all 4 agreements',
-                value: data.onboarding.filter(
-                  (o) =>
-                    o.terms_of_service_signature &&
-                    o.eula_signature &&
-                    o.privacy_policy_signature &&
-                    o.return_policy_signature
-                ).length,
-              },
-            ].map((s) => (
-              <div key={s.label} className="bg-white border border-slate-200 rounded-xl p-4">
-                <p className="text-2xl font-bold text-slate-900">{s.value}</p>
-                <p className="text-xs text-slate-500 mt-1">{s.label}</p>
-              </div>
-            ))}
-          </div>
-
           <div className="flex flex-wrap items-center justify-between gap-3 mt-10 mb-4">
             <h2 className="font-display text-2xl font-bold text-slate-900">
               Enrolled students ({visibleStudents.length})
