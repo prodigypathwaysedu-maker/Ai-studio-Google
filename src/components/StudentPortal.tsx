@@ -57,7 +57,7 @@ import {
   portalSignOut,
   type PortalStudent,
 } from '../services/portalAuth';
-import { loadProgress, saveProgress } from '../services/supabase';
+import { loadProgress, recordLogin, saveProgress } from '../services/supabase';
 
 type PortalView = 'dashboard' | 'module' | 'lesson' | 'mocks' | 'instructor' | 'booking';
 
@@ -205,6 +205,15 @@ export function StudentPortal({ onBack }: { onBack: () => void }) {
       setCompleted(loadCompleted(student.email));
       setMockAttempts(loadMockAttempts(student.email));
       recordRoster(student);
+      try {
+        const loginKey = `pp_login_recorded_${student.email.toLowerCase()}`;
+        if (!sessionStorage.getItem(loginKey)) {
+          sessionStorage.setItem(loginKey, '1');
+          void recordLogin(student.email);
+        }
+      } catch {
+        /* ignore */
+      }
       // Merge progress saved in Supabase (e.g. from another device).
       void loadProgress(student.email).then((remote) => {
         if (!remote) return;

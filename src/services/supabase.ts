@@ -107,3 +107,7 @@ export async function loadProgress(
     return null;
   }
 }
+
+export function recordLogin(email: string): Promise<boolean> {
+  return insertRow('login_activity', { email: email.trim().toLowerCase() });
+}

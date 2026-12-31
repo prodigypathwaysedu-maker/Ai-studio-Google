@@ -66,6 +66,7 @@ interface InstructorData {
   progress: Progress[];
   bookings?: TutorBookingRow[];
   meta?: StudentMeta[];
+  logins?: Array<{ email: string; logged_in_at: string }>;
 }
 
 const STATUSES = ['New', 'Onboarding Done', 'Active', 'Completed', 'Paused'];
@@ -93,6 +94,7 @@ export function InstructorView({
   const [busy, setBusy] = useState(false);
   const [filter, setFilter] = useState('all');
   const [tagDrafts, setTagDrafts] = useState<Record<string, string>>({});
+  const [expanded, setExpanded] = useState<string | null>(null);
 
   async function load(withCode: string) {
     setBusy(true);
@@ -323,7 +325,13 @@ export function InstructorView({
                   <div key={e.id} className="px-5 py-4 border-b border-slate-100 last:border-b-0">
                     <div className="flex flex-wrap items-center justify-between gap-3">
                       <div>
-                        <p className="text-sm font-semibold text-slate-900">{e.full_name}</p>
+                        <button
+                          type="button"
+                          onClick={() => setExpanded(expanded === email ? null : email)}
+                          className="text-sm font-semibold text-blue-900 hover:underline cursor-pointer text-left"
+                        >
+                          {e.full_name} {expanded === email ? '▾' : '▸'}
+                        </button>
                         <p className="text-xs text-slate-500">
                           {e.email}
                           {e.phone ? ` · ${e.phone}` : ''} · enrolled{' '}
@@ -391,6 +399,94 @@ export function InstructorView({
                             }
                             onBlur={(ev) => void saveMeta(email, { tags: ev.target.value.trim() || null })}
                           />
+                        </div>
+                      );
+                    })()}
+                    {expanded === email && (() => {
+                      const studentBookings = (data.bookings || [])
+                        .filter((b) => b.student_email.toLowerCase() === email.toLowerCase())
+                        .sort((a, b) => +new Date(b.starts_at) - +new Date(a.starts_at));
+                      const studentLogins = (data.logins || [])
+                        .filter((l) => l.email.toLowerCase() === email.toLowerCase())
+                        .slice(0, 20);
+                      const started = enr?.created_at || ob?.created_at;
+                      const fmt = (iso: string) =>
+                        new Date(iso).toLocaleString('en-US', {
+                          timeZone: 'America/New_York',
+                          dateStyle: 'medium',
+                          timeStyle: 'short',
+                        }) + ' ET';
+                      const sectionCls = 'text-xs font-bold text-slate-900 mt-4 mb-1.5';
+                      const lineCls = 'text-xs text-slate-600';
+                      return (
+                        <div className="mt-4 bg-slate-50 border border-slate-200 rounded-xl p-4">
+                          <p className={sectionCls}>Course progress</p>
+                          <p className={lineCls}>
+                            {e.course || 'Course not specified'} ·{' '}
+                            {(prog?.completed_lessons || []).length} of {totalLessons} lessons
+                            complete (
+                            {Math.round(
+                              ((prog?.completed_lessons || []).length / Math.max(totalLessons, 1)) * 100
+                            )}
+                            %)
+                          </p>
+                          <p className={lineCls}>
+                            Started course: {started ? fmt(started) : 'Not recorded'}
+                          </p>
+                          {ob && (
+                            <p className={lineCls}>
+                              {ob.shop_employer ? `Shop: ${ob.shop_employer} · ` : ''}
+                              {ob.years_experience ? `${ob.years_experience} · ` : ''}
+                              {ob.target_tests ? `Targeting: ${ob.target_tests}` : ''}
+                            </p>
+                          )}
+
+                          <p className={sectionCls}>Login activity</p>
+                          {studentLogins.length === 0 ? (
+                            <p className={lineCls}>No logins recorded yet (tracking started Dec 30, 2026).</p>
+                          ) : (
+                            <>
+                              <p className={lineCls}>
+                                {studentLogins.length} recent login{studentLogins.length === 1 ? '' : 's'} · last{' '}
+                                {fmt(studentLogins[0].logged_in_at)}
+                              </p>
+                              {studentLogins.slice(0, 5).map((l, i) => (
+                                <p key={i} className={lineCls}>· {fmt(l.logged_in_at)}</p>
+                              ))}
+                            </>
+                          )}
+
+                          <p className={sectionCls}>Tutor sessions (past & upcoming)</p>
+                          {studentBookings.length === 0 ? (
+                            <p className={lineCls}>No tutor sessions booked.</p>
+                          ) : (
+                            studentBookings.map((b) => (
+                              <p key={b.id} className={lineCls}>
+                                · {fmt(b.starts_at)} —{' '}
+                                {b.session_type === 'initial_phone'
+                                  ? 'Initial Phone Call (Onboarding & Assessment)'
+                                  : 'Video Tutoring Session'}{' '}
+                                with {b.tutor_name}, {b.duration_minutes} min
+                                {b.status === 'cancelled' ? ' (cancelled)' : ''}
+                                {b.topic ? ` · ${b.topic}` : ''}
+                              </p>
+                            ))
+                          )}
+
+                          <p className={sectionCls}>Mock exam history</p>
+                          {attempts.length === 0 ? (
+                            <p className={lineCls}>No mock exams taken yet.</p>
+                          ) : (
+                            [...attempts]
+                              .sort((a, b) => +new Date(b.date) - +new Date(a.date))
+                              .map((a, i) => (
+                                <p key={i} className={lineCls}>
+                                  · {fmt(a.date)} — {a.examId}: {a.score}/{a.total} (
+                                  {Math.round((a.score / a.total) * 100)}%){' '}
+                                  {a.passed ? '· Passed' : '· Not passed'}
+                                </p>
+                              ))
+                          )}
                         </div>
                       );
                     })()}
